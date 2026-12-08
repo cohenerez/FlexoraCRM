@@ -8,7 +8,6 @@ public class JsonUtil {
 
     private static final ObjectMapper objectMapper = new ObjectMapper(); // Reuse instance
 
-    // Reusable method to convert JSON string to any object type
     public static <T> Optional<T> fromJson(String json, Class<T> clazz) {
         if (json == null || json.trim().isEmpty()) {
             return Optional.empty();

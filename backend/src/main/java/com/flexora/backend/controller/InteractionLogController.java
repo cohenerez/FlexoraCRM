@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.hibernate.Session;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -106,6 +107,7 @@ public class InteractionLogController {
                 return ResponseEntity.notFound().build();
             }
     }
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/logs/{id}")
     public ResponseEntity<Void> deleteCustomerLog(@PathVariable Long id) {
         interactionLogService.softDeleteInteractionLog(id);

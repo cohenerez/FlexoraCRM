@@ -10,20 +10,20 @@ import ViewLogModal from './ViewLogModal';
 import DeleteInteractionLogModal from './DeleteInteractionLogModal';
 import AnswerModal from './AnswerModal';
 
+import { apiFetch } from '../api/client';
+import { useAuth } from '../auth/AuthContext';
+import { isAdmin } from '../auth/roles';
+
 export default function Detail({ logs, refreshLogs, parseDate }) {
+  const { user } = useAuth();
+  const canDelete = isAdmin(user);
   const [selectedLog, setSelectedLog] = useState(null);
   const [deleteLog, setDeleteLog] = useState(null);
   const [answerModal, setAnswerModal] = useState({ open: false, message: '' });
 
   const handleDelete = async (id) => {
   try {
-    const res = await fetch(`http://127.0.0.1:8080/logs/${id}`, {
-      method: 'DELETE',
-    });
-
-    if (!res.ok) {
-      throw new Error('Delete failed');
-    }
+    await apiFetch(`/logs/${id}`, { method: 'DELETE' });
 
     // Show generic success message
     setAnswerModal({ open: true, message: 'Log deleted successfully' });
@@ -49,21 +49,23 @@ export default function Detail({ logs, refreshLogs, parseDate }) {
         return date ? date.toLocaleString() : '';
       },
     },
-    {
-      field: 'actions',
-      type: 'actions',
-      headerName: 'Actions',
-      width: 80,
-      getActions: (params) => [
-        <GridActionsCellItem
-          icon={<DeleteIcon />}
-          label="Delete"
-          onClick={() => setDeleteLog(params.row)}
-          color="error"
-        />,
-      ],
-    },
-  ], [parseDate]);
+    ...(canDelete
+      ? [{
+          field: 'actions',
+          type: 'actions',
+          headerName: 'Actions',
+          width: 80,
+          getActions: (params) => [
+            <GridActionsCellItem
+              icon={<DeleteIcon />}
+              label="Delete"
+              onClick={() => setDeleteLog(params.row)}
+              color="error"
+            />,
+          ],
+        }]
+      : []),
+  ], [parseDate, canDelete]);
 
   return (
     <Box sx={{ flex: 1 }}>

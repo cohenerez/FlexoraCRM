@@ -9,6 +9,8 @@ import {
   Divider,
 } from '@mui/material';
 
+import { apiFetch } from '../api/client';
+
 export default function EditCustomerModal({ open, onClose, customerId, onCustomerUpdate }) {
   const [formData, setFormData] = useState({
     name: '',
@@ -21,8 +23,7 @@ export default function EditCustomerModal({ open, onClose, customerId, onCustome
   useEffect(() => {
     if (open && customerId) {
       // Fetch current customer data
-      fetch(`http://127.0.0.1:8080/customers/${customerId}`)
-        .then((res) => res.json())
+      apiFetch(`/customers/${customerId}`)
         .then((data) => setFormData(data))
         .catch((err) => console.error('Failed to fetch customer:', err));
     }
@@ -36,18 +37,12 @@ export default function EditCustomerModal({ open, onClose, customerId, onCustome
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`http://127.0.0.1:8080/customers/${customerId}`, {
+      const updated = await apiFetch(`/customers/${customerId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-      if (res.ok) {
-        const updated = await res.json();
-        onCustomerUpdate(updated); // Notify parent
-        onClose();
-      } else {
-        alert('Failed to update customer');
-      }
+      onCustomerUpdate(updated); // Notify parent
+      onClose();
     } catch (err) {
       console.error('Error updating customer:', err);
       alert('Error updating customer');

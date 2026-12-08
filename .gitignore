@@ -39,4 +39,4 @@ surefire-reports/
 
 # Docker local data
 postgres-data/
-redis-data/
+redis-data/!frontend/.env.production

@@ -18,7 +18,7 @@ import lombok.ToString;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "customers", schema = "SimpleCRM")
+@Table(name = "customers")
 public class Customer {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
@@ -29,8 +29,7 @@ public class Customer {
     private String address;
     private LocalDateTime createdAt;
 
-    // Interaction logs are inmutable. PERSIST: Ensures new logs are saved when the customer is saved.
-    // FetchType.LAZY on the interactionLog collection to avoid loading all logs unless explicitly accessed.
+
     @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
     private Set<InteractionLog> interactionLog = new HashSet<>();
 

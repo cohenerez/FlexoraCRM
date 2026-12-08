@@ -9,7 +9,9 @@ import org.hibernate.annotations.ParamDef;
 import org.hibernate.type.descriptor.java.BooleanJavaType;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,7 +31,7 @@ import lombok.ToString;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "interaction_log", schema = "SimpleCRM")
+@Table(name = "interaction_log")
 @FilterDef(
     name = "deletedCustomer",
     parameters = @ParamDef(name = "isDeleted", type = BooleanJavaType.class),
@@ -42,12 +44,16 @@ public class InteractionLog {
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "interaction_type", length = 20)
     private InteractionType interactionType;
 
     private String subject;
 
     private String notes;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "logged_by_role", length = 20)
     private User user;
 
     private LocalDateTime createdAt;
@@ -57,6 +63,8 @@ public class InteractionLog {
 
     private LocalDateTime deletedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "deleted_by_role", length = 20)
     private User deletedBy;
 
     @ManyToOne

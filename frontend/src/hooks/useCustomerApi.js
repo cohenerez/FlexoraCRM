@@ -1,6 +1,8 @@
 // src/hooks/useCustomerApi.js
 import { useState, useEffect, useCallback } from 'react';
 
+import { apiFetch } from '../api/client';
+
 export const useCustomerApi = () => {
   const [customer, setCustomer] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -21,32 +23,27 @@ export const useCustomerApi = () => {
 
   const fetchCustomer = useCallback(async () => {
     try {
-      const res = await fetch('http://127.0.0.1:8080/customers/latest');
-      if (!res.ok) throw new Error('Failed to fetch customer');
-      const data = await res.json();
+      const data = await apiFetch('/customers/latest');
       setCustomer(data);
       return data;
     } catch (err) {
       setError(err.message);
+      return null;
     }
   }, []);
 
   const fetchLogs = useCallback(async (customerId) => {
     if (!customerId) return;
     try {
-      const res = await fetch(`http://127.0.0.1:8080/customers/${customerId}/logs`);
-      if (!res.ok) throw new Error('Failed to fetch logs');
-      const data = await res.json();
-      setLogs(data);
+      setLogs(await apiFetch(`/customers/${customerId}/logs`));
     } catch (err) {
       setError(err.message);
     }
   }, []);
 
   const createLog = useCallback(async (customerId, logData) => {
-    await fetch(`http://127.0.0.1:8080/customers/${customerId}/logs`, {
+    await apiFetch(`/customers/${customerId}/logs`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(logData),
     });
     await fetchLogs(customerId);
@@ -54,20 +51,16 @@ export const useCustomerApi = () => {
 
   const updateCustomer = useCallback(async (id, updatedData) => {
     try {
-      const res = await fetch(`http://127.0.0.1:8080/customers/${id}`, {
+      const updated = await apiFetch(`/customers/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedData),
       });
-      if (res.ok) {
-        const updated = await res.json();
-        setCustomer(updated);
-        return updated;
-      }
+      setCustomer(updated);
+      return updated;
     } catch (err) {
       console.error('Update failed:', err);
+      return null;
     }
-    return null;
   }, []);
 
   useEffect(() => {
@@ -92,4 +85,4 @@ export const useCustomerApi = () => {
     updateCustomer,
     parseDate,
   };
-};   
+};

@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -82,6 +83,7 @@ public class CustomerController {
         }        
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/customers/{id}")
     public ResponseEntity<Integer> deleteCustomer(@PathVariable Long id) {
         log.info("DELETE /customers - Request received for id: {}", id);
