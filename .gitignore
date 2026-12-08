@@ -1,0 +1,42 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.log
+.flattened-pom.xml
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Frontend
+node_modules/
+build/
+dist/
+frontend/node/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+*.pem
+*.key
+
+# macOS
+.DS_Store
+__MACOSX/
+
+# Test reports
+coverage/
+surefire-reports/
+
+# Docker local data
+mysql-data/
+redis-data/
