@@ -38,5 +38,5 @@ coverage/
 surefire-reports/
 
 # Docker local data
-mysql-data/
+postgres-data/
 redis-data/

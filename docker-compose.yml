@@ -4,13 +4,17 @@ services:
     container_name: database
     restart: always
     ports:
-      - "3306:3306"
+      - "5432:5432"
     networks:
       - spring_net
     environment:
-      MYSQL_ROOT_PASSWORD: 123
+      POSTGRES_DB: ${DB_NAME:-flexoracrm}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -21,7 +25,10 @@ services:
       dockerfile: backend/Dockerfile
     container_name: backend
     environment:
-      MYSQL_HOST: database
+      DB_HOST: database
+      DB_NAME: ${DB_NAME:-flexoracrm}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
       - "8080:8080"
     restart: always
@@ -42,3 +49,6 @@ services:
 networks:
   spring_net:
   frontend_net:
+
+volumes:
+  postgres-data:

@@ -15,5 +15,5 @@ Backend output: `backend/target/backend-0.0.1-SNAPSHOT.jar`.
 Frontend output: `frontend/build/` (separate from backend JAR).
 Database is a Maven metadata module only; no SQL is run by Maven.
 Run services with `docker compose up --build`.
-Run backend tests with a reachable MySQL database configured in `application.properties`.
+Run backend tests with a reachable PostgreSQL database configured in `application.properties`.
 Existing database initialization and credentials are unchanged.

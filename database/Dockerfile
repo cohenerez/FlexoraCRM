@@ -1,3 +1,1 @@
-FROM mysql:8
-
-ENV MYSQL_ROOT_PASSWORD=123
+FROM postgres:17

@@ -12,5 +12,5 @@
     <artifactId>database</artifactId>
     <packaging>pom</packaging>
     <name>Flexora CRM Database</name>
-    <description>MySQL Docker configuration and SQL scripts; runtime managed by Docker Compose.</description>
+    <description>PostgreSQL Docker configuration; runtime managed by Docker Compose.</description>
 </project>
