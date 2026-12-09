@@ -12,6 +12,7 @@ import com.flexora.backend.model.Participant;
 @Mapper(componentModel = "spring")
 public interface ParticipantMapper {
 
+    @Mapping(target = "metGuests", ignore = true)
     ParticipantDTO toDto(Participant participant);
 
     @Mapping(target = "id", ignore = true)

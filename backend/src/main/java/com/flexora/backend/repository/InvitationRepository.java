@@ -52,6 +52,28 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
                                      @Param("participantIds") Collection<Long> participantIds,
                                      @Param("attended") InvitationStatus attended);
 
+    /**
+     * For everyone outside the guest list, how many people ON the guest list they
+     * have already attended an event with.
+     *
+     * Rows of {candidateParticipantId, guestsAlreadyMet}. Candidates with no
+     * overlap simply do not appear.
+     */
+    @Query("""
+            select candidate.participant.id, count(distinct guest.participant.id)
+              from Invitation guest, Invitation candidate
+             where guest.event.id = candidate.event.id
+               and guest.event.id <> :excludeEventId
+               and guest.status = :attended
+               and candidate.status = :attended
+               and guest.participant.id in :guestIds
+               and candidate.participant.id not in :guestIds
+             group by candidate.participant.id
+            """)
+    List<Object[]> countGuestsAlreadyMet(@Param("excludeEventId") Long excludeEventId,
+                                         @Param("guestIds") Collection<Long> guestIds,
+                                         @Param("attended") InvitationStatus attended);
+
     /** How many events these two have both attended. Zero means they have not met. */
     @Query("""
             select count(distinct a.event.id)

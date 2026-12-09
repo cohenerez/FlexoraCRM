@@ -41,4 +41,10 @@ public class ParticipantDTO {
 
     /** Convenience for tables and message templates. */
     private String fullName;
+
+    /**
+     * Only filled by the event-candidates endpoint: how many people already on
+     * that event's guest list this person has met before. Null everywhere else.
+     */
+    private Long metGuests;
 }

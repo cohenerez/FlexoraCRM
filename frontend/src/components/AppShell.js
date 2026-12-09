@@ -1,14 +1,23 @@
-// src/components/TopBar.js
+// src/components/AppShell.js
 import React, { useState } from 'react';
-import { AppBar, Box, Button, Chip, Toolbar, Typography } from '@mui/material';
+import { AppBar, Box, Button, Chip, Tab, Tabs, Toolbar, Typography } from '@mui/material';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import { isAdmin } from '../auth/roles';
 import ChangePasswordDialog from './ChangePasswordDialog';
 
-export default function TopBar() {
+const TABS = [
+  { path: '/participants', label: 'משתתפים' },
+  { path: '/events', label: 'מפגשים' },
+];
+
+export default function AppShell({ children }) {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const [passwordOpen, setPasswordOpen] = useState(false);
+
+  const current = TABS.find((tab) => pathname.startsWith(tab.path))?.path || TABS[0].path;
 
   return (
     <>
@@ -17,6 +26,12 @@ export default function TopBar() {
           <Typography variant="h6" component="div">
             Flexora CRM
           </Typography>
+
+          <Tabs value={current} sx={{ ml: 2 }}>
+            {TABS.map((tab) => (
+              <Tab key={tab.path} value={tab.path} label={tab.label} component={Link} to={tab.path} />
+            ))}
+          </Tabs>
 
           <Box sx={{ flexGrow: 1 }} />
 
@@ -29,16 +44,14 @@ export default function TopBar() {
             {user?.username}
           </Typography>
 
-          <Button size="small" onClick={() => setPasswordOpen(true)}>
-            שינוי סיסמה
-          </Button>
-          <Button size="small" onClick={logout}>
-            יציאה
-          </Button>
+          <Button size="small" onClick={() => setPasswordOpen(true)}>שינוי סיסמה</Button>
+          <Button size="small" onClick={logout}>יציאה</Button>
         </Toolbar>
       </AppBar>
 
       <ChangePasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
+
+      {children}
     </>
   );
 }

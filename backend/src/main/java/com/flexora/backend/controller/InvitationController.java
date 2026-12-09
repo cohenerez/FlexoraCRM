@@ -17,16 +17,37 @@ import org.springframework.web.bind.annotation.RestController;
 import com.flexora.backend.dto.BulkInviteRequest;
 import com.flexora.backend.dto.InvitationDTO;
 import com.flexora.backend.dto.MetPairDTO;
+import com.flexora.backend.dto.ParticipantDTO;
+import com.flexora.backend.model.Gender;
 import com.flexora.backend.model.InvitationStatus;
 import com.flexora.backend.service.InvitationService;
+import com.flexora.backend.service.ParticipantService;
 
 @RestController
 public class InvitationController {
 
     private final InvitationService invitationService;
+    private final ParticipantService participantService;
 
-    public InvitationController(InvitationService invitationService) {
+    public InvitationController(InvitationService invitationService,
+                                ParticipantService participantService) {
         this.invitationService = invitationService;
+        this.participantService = participantService;
+    }
+
+    /**
+     * Who can still be added to this event. Each candidate carries metGuests:
+     * how many people already on the list they have met before, so the warning
+     * is visible while choosing rather than after inviting.
+     */
+    @GetMapping("/api/events/{eventId}/candidates")
+    public List<ParticipantDTO> candidates(@PathVariable Long eventId,
+                                           @RequestParam(required = false) String q,
+                                           @RequestParam(required = false) Gender gender,
+                                           @RequestParam(required = false) String city,
+                                           @RequestParam(required = false) Integer ageMin,
+                                           @RequestParam(required = false) Integer ageMax) {
+        return participantService.findEventCandidates(eventId, q, gender, city, ageMin, ageMax);
     }
 
     /** The guest list of one event. */

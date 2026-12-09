@@ -2,8 +2,11 @@ package com.flexora.backend.service.serviceImpl;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 import org.springframework.data.jpa.domain.Specification;
@@ -12,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.flexora.backend.dto.ParticipantDTO;
+import com.flexora.backend.mapper.ParticipantMapper;
 import com.flexora.backend.model.Gender;
 import com.flexora.backend.model.InvitationStatus;
 import com.flexora.backend.model.MatchPreferences;
@@ -38,11 +43,55 @@ public class ParticipantServiceImpl implements ParticipantService {
 
     private final ParticipantRepository participantRepository;
     private final InvitationRepository invitationRepository;
+    private final ParticipantMapper participantMapper;
 
     public ParticipantServiceImpl(ParticipantRepository participantRepository,
-                                  InvitationRepository invitationRepository) {
+                                  InvitationRepository invitationRepository,
+                                  ParticipantMapper participantMapper) {
         this.participantRepository = participantRepository;
         this.invitationRepository = invitationRepository;
+        this.participantMapper = participantMapper;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ParticipantDTO> findEventCandidates(Long eventId,
+                                                    String text,
+                                                    Gender gender,
+                                                    String city,
+                                                    Integer ageMin,
+                                                    Integer ageMax) {
+        List<Long> guestIds = invitationRepository.findByEventIdOrderByInvitedAtAsc(eventId).stream()
+                .map(invitation -> invitation.getParticipant().getId())
+                .distinct()
+                .toList();
+
+        Specification<Participant> spec =
+                buildSpec(text, ParticipantStatus.ACTIVE, gender, city, ageMin, ageMax)
+                        .and(ParticipantSpecifications.statusNotIn(NEVER_INVITE))
+                        .and(ParticipantSpecifications.excludeIds(guestIds));
+
+        List<ParticipantDTO> candidates = participantRepository.findAll(spec).stream()
+                .map(participantMapper::toDto)
+                .collect(Collectors.toList());
+
+        // An empty guest list means nobody can have met anybody on it, and an
+        // empty IN (...) is not valid SQL, so the query is skipped entirely.
+        if (guestIds.isEmpty()) {
+            candidates.forEach(candidate -> candidate.setMetGuests(0L));
+            return candidates;
+        }
+
+        Map<Long, Long> metByParticipant = new HashMap<>();
+        for (Object[] row : invitationRepository.countGuestsAlreadyMet(
+                eventId, guestIds, InvitationStatus.ATTENDED)) {
+            metByParticipant.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+        }
+
+        candidates.forEach(candidate ->
+                candidate.setMetGuests(metByParticipant.getOrDefault(candidate.getId(), 0L)));
+
+        return candidates;
     }
 
     @Override
@@ -155,6 +204,19 @@ public class ParticipantServiceImpl implements ParticipantService {
                                     Integer ageMin,
                                     Integer ageMax) {
         return participantRepository.findAll(buildSpec(text, status, gender, city, ageMin, ageMax));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ParticipantDTO> findAlreadyMet(Long participantId) {
+        List<Long> ids = invitationRepository
+                .findParticipantIdsAlreadyMet(participantId, InvitationStatus.ATTENDED);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return participantRepository.findAllById(ids).stream()
+                .map(participantMapper::toDto)
+                .toList();
     }
 
     @Override

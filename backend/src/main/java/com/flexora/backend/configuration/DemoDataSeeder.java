@@ -27,13 +27,7 @@ import com.flexora.backend.repository.EventRepository;
 import com.flexora.backend.repository.InvitationRepository;
 import com.flexora.backend.repository.ParticipantRepository;
 
-/**
- * Realistic Hebrew demo data, so a fresh database is something you can look at
- * instead of an empty screen.
- *
- * Runs only while the participants table is empty, and can be switched off with
- * app.demo-data.enabled=false — which is what the delivered configuration does.
- */
+
 @Component
 @Order(2)
 @ConditionalOnProperty(name = "app.demo-data.enabled", havingValue = "true", matchIfMissing = true)
@@ -111,12 +105,10 @@ public class DemoDataSeeder implements CommandLineRunner {
             invitationRepository.save(
                     invitation(past, participant, InvitationStatus.ATTENDED, InvitationChannel.WHATSAPP));
         }
-        // One invited but never showed up, so NO_SHOW is represented too.
         invitationRepository.save(
                 invitation(past, women.get(3), InvitationStatus.NO_SHOW, InvitationChannel.WHATSAPP));
 
-        // The upcoming event deliberately re-invites three of those six, so
-        // GET /api/events/{id}/met-pairs returns real pairs out of the box.
+
         invitationRepository.save(invitation(upcoming, women.get(0), InvitationStatus.CONFIRMED, InvitationChannel.WHATSAPP));
         invitationRepository.save(invitation(upcoming, women.get(1), InvitationStatus.INVITED, InvitationChannel.WHATSAPP));
         invitationRepository.save(invitation(upcoming, men.get(0), InvitationStatus.CONFIRMED, InvitationChannel.PHONE));

@@ -31,8 +31,6 @@ public class SeedData implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        // Demo data only. Without this guard every restart appends another five
-        // customers, because nothing here is idempotent.
         if (!customerService.findAll().isEmpty()) {
             return;
         }

@@ -15,5 +15,6 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     Optional<Customer> getCustomerById(Long id);
     @Query("SELECT c FROM Customer c JOIN c.interactionLog i ORDER BY i.createdAt DESC")
-    Page<Customer> findTopByLatestInteraction(Pageable pageable);   
+    Page<Customer> findTopByLatestInteraction(Pageable pageable);
+
 }

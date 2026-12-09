@@ -1,11 +1,15 @@
 // src/App.js
 import React from 'react';
 import { Box, CircularProgress } from '@mui/material';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import CustomerView from './components/CustomerView';
+import AppShell from './components/AppShell';
 import Login from './components/Login';
-import TopBar from './components/TopBar';
+import EventDetailPage from './pages/EventDetailPage';
+import EventsPage from './pages/EventsPage';
+import ParticipantDetailPage from './pages/ParticipantDetailPage';
+import ParticipantsPage from './pages/ParticipantsPage';
 
 function Gate() {
   const { user, loading } = useAuth();
@@ -23,17 +27,24 @@ function Gate() {
   }
 
   return (
-    <>
-      <TopBar />
-      <CustomerView />
-    </>
+    <AppShell>
+      <Routes>
+        <Route path="/participants" element={<ParticipantsPage />} />
+        <Route path="/participants/:id" element={<ParticipantDetailPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/events/:id" element={<EventDetailPage />} />
+        <Route path="*" element={<Navigate to="/participants" replace />} />
+      </Routes>
+    </AppShell>
   );
 }
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Gate />
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

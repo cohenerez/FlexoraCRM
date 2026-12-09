@@ -60,6 +60,12 @@ public class ParticipantController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /** Everyone this participant has already attended an event with. */
+    @GetMapping("/{id}/met")
+    public List<ParticipantDTO> alreadyMet(@PathVariable Long id) {
+        return participantService.findAlreadyMet(id);
+    }
+
     /** Candidates for inviting alongside this participant, minus everyone they already met. */
     @GetMapping("/{id}/candidates")
     public List<ParticipantDTO> candidates(@PathVariable Long id,
