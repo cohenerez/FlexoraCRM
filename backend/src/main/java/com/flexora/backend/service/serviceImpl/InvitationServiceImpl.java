@@ -3,6 +3,7 @@ package com.flexora.backend.service.serviceImpl;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,9 +20,11 @@ import com.flexora.backend.model.Event;
 import com.flexora.backend.model.Invitation;
 import com.flexora.backend.model.InvitationChannel;
 import com.flexora.backend.model.InvitationStatus;
+import com.flexora.backend.model.PairingStatus;
 import com.flexora.backend.model.Participant;
 import com.flexora.backend.repository.EventRepository;
 import com.flexora.backend.repository.InvitationRepository;
+import com.flexora.backend.repository.PairingRepository;
 import com.flexora.backend.repository.ParticipantRepository;
 import com.flexora.backend.service.InvitationService;
 
@@ -32,15 +35,22 @@ public class InvitationServiceImpl implements InvitationService {
     private final InvitationRepository invitationRepository;
     private final EventRepository eventRepository;
     private final ParticipantRepository participantRepository;
+    private final PairingRepository pairingRepository;
     private final InvitationMapper invitationMapper;
+
+    /** Pairing states that mean the two actually met. */
+    private static final List<PairingStatus> MET_BY_PAIRING =
+            List.of(PairingStatus.MET, PairingStatus.CONTINUING);
 
     public InvitationServiceImpl(InvitationRepository invitationRepository,
                                  EventRepository eventRepository,
                                  ParticipantRepository participantRepository,
+                                 PairingRepository pairingRepository,
                                  InvitationMapper invitationMapper) {
         this.invitationRepository = invitationRepository;
         this.eventRepository = eventRepository;
         this.participantRepository = participantRepository;
+        this.pairingRepository = pairingRepository;
         this.invitationMapper = invitationMapper;
     }
 
@@ -148,17 +158,32 @@ public class InvitationServiceImpl implements InvitationService {
             namesById.put(invitation.getParticipant().getId(), invitation.getParticipant().getFullName());
         }
 
-        return invitationRepository
-                .findMetPairsAmong(eventId, namesById.keySet(), InvitationStatus.ATTENDED)
-                .stream()
-                .map(row -> {
-                    Long firstId = ((Number) row[0]).longValue();
-                    Long secondId = ((Number) row[1]).longValue();
-                    long shared = ((Number) row[2]).longValue();
-                    return new MetPairDTO(firstId, namesById.get(firstId),
-                                          secondId, namesById.get(secondId), shared);
-                })
-                .toList();
+        // Keyed by the ordered pair so a couple who both attended an evening AND
+        // were matched privately appears once, carrying both facts.
+        Map<List<Long>, MetPairDTO> byPair = new LinkedHashMap<>();
+
+        for (Object[] row : invitationRepository.findMetPairsAmong(
+                eventId, namesById.keySet(), InvitationStatus.ATTENDED)) {
+            Long firstId = ((Number) row[0]).longValue();
+            Long secondId = ((Number) row[1]).longValue();
+            long shared = ((Number) row[2]).longValue();
+            byPair.put(List.of(firstId, secondId),
+                    new MetPairDTO(firstId, namesById.get(firstId),
+                                   secondId, namesById.get(secondId), shared, false));
+        }
+
+        for (Object[] row : pairingRepository.findMetPairsAmong(
+                namesById.keySet(), MET_BY_PAIRING)) {
+            Long firstId = ((Number) row[0]).longValue();
+            Long secondId = ((Number) row[1]).longValue();
+            List<Long> key = List.of(firstId, secondId);
+            MetPairDTO existing = byPair.get(key);
+            long shared = existing == null ? 0L : existing.sharedEvents();
+            byPair.put(key, new MetPairDTO(firstId, namesById.get(firstId),
+                                           secondId, namesById.get(secondId), shared, true));
+        }
+
+        return List.copyOf(byPair.values());
     }
 
     private Event loadEvent(Long eventId) {

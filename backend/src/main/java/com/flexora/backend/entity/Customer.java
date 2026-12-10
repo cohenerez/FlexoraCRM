@@ -10,7 +10,10 @@ import com.flexora.backend.customValidations.customer.UniqueEmail;
 
 import java.time.LocalDateTime;
 
-@Entity
+// Two entities were called Customer: this legacy one and model/Customer, which
+// the matchmaking side uses. JPA entity names must be unique, so this one is
+// renamed. The table it maps to ("customer") is untouched.
+@Entity(name = "LegacyCustomer")
 @Table(name = "customer")
 public class Customer {
 

@@ -24,10 +24,10 @@ import java.time.Instant;
 @Service
 public class OAuthUserServiceImpl implements OAuthUserService{
 
-    @Value("${spring.security.oauth2.client.registration.google.client-id}")
+    @Value("${spring.security.oauth2.client.registration.google.client-id:}")
     private String clientId;
 
-    @Value("${spring.security.oauth2.client.registration.google.client-secret}")
+    @Value("${spring.security.oauth2.client.registration.google.client-secret:}")
     private String clientSecret;
 
     private static final String APPLICATION_NAME = "Your-Application-Name";
@@ -64,7 +64,7 @@ public class OAuthUserServiceImpl implements OAuthUserService{
     }
 
     @Override
-    @ConditionalOnExpression("!T(site.easy.to.build.crm.util.StringUtils).isEmpty('${spring.security.oauth2.client.registration.google.client-id:}')")
+    @ConditionalOnExpression("!T(com.flexora.backend.util.StringUtils).isEmpty('${spring.security.oauth2.client.registration.google.client-id:}')")
     public String refreshAccessTokenIfNeeded(OAuthUser oauthUser) {
         Instant now = Instant.now();
         if (now.isBefore(oauthUser.getAccessTokenExpiration())) {
@@ -99,7 +99,7 @@ public class OAuthUserServiceImpl implements OAuthUserService{
     }
 
     @Override
-    @ConditionalOnExpression("!T(site.easy.to.build.crm.util.StringUtils).isEmpty('${spring.security.oauth2.client.registration.google.client-id:}')")
+    @ConditionalOnExpression("!T(com.flexora.backend.util.StringUtils).isEmpty('${spring.security.oauth2.client.registration.google.client-id:}')")
     public void revokeAccess(OAuthUser oAuthUser) {
         try {
             final NetHttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();

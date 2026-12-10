@@ -64,6 +64,27 @@ export const INVITATION_CHANNEL = {
   IN_PERSON: 'פנים מול פנים',
 };
 
+export const PAIRING_STATUS = {
+  SUGGESTED: 'הוצע',
+  DETAILS_SHARED: 'פרטים הועברו',
+  MET: 'נפגשו',
+  CONTINUING: 'ממשיכים',
+  CLOSED: 'הסתיים',
+};
+
+export const PAIRING_STATUS_COLOR = {
+  SUGGESTED: 'default',
+  DETAILS_SHARED: 'info',
+  MET: 'primary',
+  CONTINUING: 'success',
+  CLOSED: 'default',
+};
+
+export const PAIRING_ORIGIN = {
+  MATCHMAKER: 'שידוך',
+  EVENT: 'נוצר במפגש',
+};
+
 export const label = (map, key) => map[key] ?? key ?? '';
 
 export const formatDateTime = (value) =>

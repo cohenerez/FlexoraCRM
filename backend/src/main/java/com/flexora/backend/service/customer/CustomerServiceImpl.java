@@ -8,7 +8,10 @@ import com.flexora.backend.entity.Customer;
 
 import java.util.List;
 
-@Service
+// Shares its class name with service/serviceImpl/CustomerServiceImpl, so the
+// default bean name collides. They implement different interfaces, so an
+// explicit name is enough.
+@Service("legacyCustomerService")
 public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepositoryGoogleService customerRepositoryGoogleService;

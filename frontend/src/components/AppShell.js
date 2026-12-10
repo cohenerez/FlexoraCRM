@@ -10,6 +10,8 @@ import ChangePasswordDialog from './ChangePasswordDialog';
 const TABS = [
   { path: '/participants', label: 'משתתפים' },
   { path: '/events', label: 'מפגשים' },
+  { path: '/pairings', label: 'שידוכים' },
+  { path: '/settings', label: 'הגדרות' },
 ];
 
 export default function AppShell({ children }) {

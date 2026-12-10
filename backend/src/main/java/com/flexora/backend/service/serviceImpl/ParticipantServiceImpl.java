@@ -3,6 +3,7 @@ package com.flexora.backend.service.serviceImpl;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,7 +24,9 @@ import com.flexora.backend.model.MatchPreferences;
 import com.flexora.backend.model.Participant;
 import com.flexora.backend.model.ParticipantSource;
 import com.flexora.backend.model.ParticipantStatus;
+import com.flexora.backend.model.PairingStatus;
 import com.flexora.backend.repository.InvitationRepository;
+import com.flexora.backend.repository.PairingRepository;
 import com.flexora.backend.repository.ParticipantRepository;
 import com.flexora.backend.repository.spec.ParticipantSpecifications;
 import com.flexora.backend.service.ParticipantService;
@@ -43,13 +46,23 @@ public class ParticipantServiceImpl implements ParticipantService {
 
     private final ParticipantRepository participantRepository;
     private final InvitationRepository invitationRepository;
+    private final PairingRepository pairingRepository;
     private final ParticipantMapper participantMapper;
+
+    /**
+     * Pairing states that mean the two actually met. CLOSED is absent on
+     * purpose: a match can be closed because it never happened.
+     */
+    private static final List<PairingStatus> MET_BY_PAIRING =
+            List.of(PairingStatus.MET, PairingStatus.CONTINUING);
 
     public ParticipantServiceImpl(ParticipantRepository participantRepository,
                                   InvitationRepository invitationRepository,
+                                  PairingRepository pairingRepository,
                                   ParticipantMapper participantMapper) {
         this.participantRepository = participantRepository;
         this.invitationRepository = invitationRepository;
+        this.pairingRepository = pairingRepository;
         this.participantMapper = participantMapper;
     }
 
@@ -82,14 +95,31 @@ public class ParticipantServiceImpl implements ParticipantService {
             return candidates;
         }
 
-        Map<Long, Long> metByParticipant = new HashMap<>();
-        for (Object[] row : invitationRepository.countGuestsAlreadyMet(
+        // candidate -> the guests they have already met, from either source.
+        // A set, not a tally: two people who both attended an evening and were
+        // also matched privately have met once, not twice.
+        Map<Long, Set<Long>> metGuestsByCandidate = new HashMap<>();
+
+        for (Object[] row : invitationRepository.findGuestsAlreadyMetPairs(
                 eventId, guestIds, InvitationStatus.ATTENDED)) {
-            metByParticipant.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            metGuestsByCandidate
+                    .computeIfAbsent(((Number) row[0]).longValue(), key -> new HashSet<>())
+                    .add(((Number) row[1]).longValue());
         }
 
-        candidates.forEach(candidate ->
-                candidate.setMetGuests(metByParticipant.getOrDefault(candidate.getId(), 0L)));
+        Set<Long> guestIdSet = new HashSet<>(guestIds);
+        for (Object[] row : pairingRepository.findMetPairsCrossing(guestIds, MET_BY_PAIRING)) {
+            long first = ((Number) row[0]).longValue();
+            long second = ((Number) row[1]).longValue();
+            long guest = guestIdSet.contains(first) ? first : second;
+            long candidateId = guest == first ? second : first;
+            metGuestsByCandidate
+                    .computeIfAbsent(candidateId, key -> new HashSet<>())
+                    .add(guest);
+        }
+
+        candidates.forEach(candidate -> candidate.setMetGuests(
+                (long) metGuestsByCandidate.getOrDefault(candidate.getId(), Set.of()).size()));
 
         return candidates;
     }
@@ -209,8 +239,7 @@ public class ParticipantServiceImpl implements ParticipantService {
     @Override
     @Transactional(readOnly = true)
     public List<ParticipantDTO> findAlreadyMet(Long participantId) {
-        List<Long> ids = invitationRepository
-                .findParticipantIdsAlreadyMet(participantId, InvitationStatus.ATTENDED);
+        Set<Long> ids = alreadyMetIds(participantId);
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -230,8 +259,7 @@ public class ParticipantServiceImpl implements ParticipantService {
             return List.of();
         }
 
-        List<Long> exclude = new ArrayList<>(
-                invitationRepository.findParticipantIdsAlreadyMet(participantId, InvitationStatus.ATTENDED));
+        List<Long> exclude = new ArrayList<>(alreadyMetIds(participantId));
         exclude.add(participantId);
 
         // Unscreened leads are not offered unless they are asked for by name.
@@ -242,6 +270,17 @@ public class ParticipantServiceImpl implements ParticipantService {
                 .and(ParticipantSpecifications.excludeIds(exclude));
 
         return participantRepository.findAll(spec);
+    }
+
+    /**
+     * Everyone this person has already met, from both routes: a group evening
+     * they both attended, and a pairing that reached a meeting.
+     */
+    private Set<Long> alreadyMetIds(Long participantId) {
+        Set<Long> ids = new HashSet<>(
+                invitationRepository.findParticipantIdsAlreadyMet(participantId, InvitationStatus.ATTENDED));
+        ids.addAll(pairingRepository.findParticipantIdsAlreadyMet(participantId, MET_BY_PAIRING));
+        return ids;
     }
 
     private Specification<Participant> buildSpec(String text,

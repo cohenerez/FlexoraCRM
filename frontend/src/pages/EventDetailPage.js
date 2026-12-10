@@ -32,6 +32,16 @@ import {
 import EventFormDialog from '../components/EventFormDialog';
 import InviteDialog from '../components/InviteDialog';
 
+// How the two know each other, for the warning line. A pair can be both
+// matched and seen at the same evenings, and then both are worth saying.
+function metPairDetail(pair) {
+  const parts = [];
+  if (pair.viaPairing) parts.push('שודכו');
+  if (pair.sharedEvents > 1) parts.push(`${pair.sharedEvents} מפגשים משותפים`);
+  else if (pair.sharedEvents === 1) parts.push('מפגש משותף');
+  return parts.length ? ` — ${parts.join(', ')}` : '';
+}
+
 export default function EventDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -200,7 +210,7 @@ export default function EventDetailPage() {
             {metPairs.map((pair) => (
               <Typography key={`${pair.firstParticipantId}-${pair.secondParticipantId}`} variant="body2">
                 {pair.firstParticipantName} ו{pair.secondParticipantName}
-                {pair.sharedEvents > 1 ? ` — ${pair.sharedEvents} מפגשים משותפים` : ''}
+                {metPairDetail(pair)}
               </Typography>
             ))}
           </Stack>

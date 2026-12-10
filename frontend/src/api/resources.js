@@ -43,3 +43,35 @@ export const invitationsApi = {
   setStatus: (id, status) => apiFetch(`/api/invitations/${id}?status=${status}`, { method: 'PATCH' }),
   remove: (id) => apiFetch(`/api/invitations/${id}`, { method: 'DELETE' }),
 };
+
+export const pairingsApi = {
+  list: (filters) => apiFetch(`/api/pairings${query(filters)}`),
+  get: (id) => apiFetch(`/api/pairings/${id}`),
+  create: (body) => apiFetch('/api/pairings', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id, body) => apiFetch(`/api/pairings/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  shareDetails: (id) => apiFetch(`/api/pairings/${id}/share-details`, { method: 'POST' }),
+  remove: (id) => apiFetch(`/api/pairings/${id}`, { method: 'DELETE' }),
+  byParticipant: (participantId) => apiFetch(`/api/participants/${participantId}/pairings`),
+  byEvent: (eventId) => apiFetch(`/api/events/${eventId}/pairings`),
+};
+
+export const googleApi = {
+  status: () => apiFetch('/api/google/status'),
+  // Returns { url } for the browser to visit; the SPA does the navigating.
+  connect: () => apiFetch('/api/google/connect', { method: 'POST' }),
+  disconnect: () => apiFetch('/api/google/connect', { method: 'DELETE' }),
+};
+
+export const mailApi = {
+  send: (to, subject, body) =>
+    apiFetch('/api/mail/send', {
+      method: 'POST',
+      body: JSON.stringify({ to, subject, body }),
+    }),
+};
+
+export const filesApi = {
+  list: (filters) => apiFetch(`/api/files${query(filters)}`),
+  download: (fileId) => `/api/files/${fileId}/content`,
+  remove: (fileId) => apiFetch(`/api/files/${fileId}`, { method: 'DELETE' }),
+};

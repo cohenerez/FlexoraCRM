@@ -44,6 +44,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/csrf").permitAll()
+                // Google sends the browser here; the user id travels in the
+                // state parameter, so there is no session to authenticate yet.
+                .requestMatchers("/api/google/callback").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginProcessingUrl("/api/auth/login")

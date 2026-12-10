@@ -15,12 +15,16 @@ import {
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { participantsApi } from '../api/resources';
+import { pairingsApi, participantsApi } from '../api/resources';
+import PairingFormDialog from '../components/PairingFormDialog';
 import ParticipantFormDialog from '../components/ParticipantFormDialog';
 import {
   GENDER,
   INVITATION_CHANNEL,
   INVITATION_STATUS,
+  PAIRING_ORIGIN,
+  PAIRING_STATUS,
+  PAIRING_STATUS_COLOR,
   PARTICIPANT_SOURCE,
   PARTICIPANT_STATUS,
   PARTICIPANT_STATUS_COLOR,
@@ -47,26 +51,31 @@ export default function ParticipantDetailPage() {
   const [met, setMet] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [pairings, setPairings] = useState([]);
   const [editOpen, setEditOpen] = useState(false);
+  const [pairingOpen, setPairingOpen] = useState(false);
 
   // Settled rather than all: a failing history should not hide the person's
   // details, and the message should name the part that actually broke.
   const load = useCallback(async () => {
     setError(null);
-    const [person, history, metPeople] = await Promise.allSettled([
+    const [person, history, metPeople, matches] = await Promise.allSettled([
       participantsApi.get(id),
       participantsApi.invitations(id),
       participantsApi.met(id),
+      pairingsApi.byParticipant(id),
     ]);
 
     if (person.status === 'fulfilled') setParticipant(person.value);
     setInvitations(history.status === 'fulfilled' ? history.value : []);
     setMet(metPeople.status === 'fulfilled' ? metPeople.value : []);
+    setPairings(matches.status === 'fulfilled' ? matches.value : []);
 
     const failures = [
       person.status === 'rejected' && 'פרטי המשתתף',
       history.status === 'rejected' && 'היסטוריית המפגשים',
       metPeople.status === 'rejected' && 'רשימת מי שכבר נפגש',
+      matches.status === 'rejected' && 'השידוכים',
     ].filter(Boolean);
 
     if (failures.length) {
@@ -187,6 +196,43 @@ export default function ParticipantDetailPage() {
         </Alert>
       )}
 
+      <Stack direction="row" alignItems="center" sx={{ mb: 1 }} spacing={2}>
+        <Typography variant="h6">שידוכים</Typography>
+        <Box sx={{ flexGrow: 1 }} />
+        <Button size="small" variant="outlined" onClick={() => setPairingOpen(true)}>
+          שידוך חדש
+        </Button>
+      </Stack>
+
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        {pairings.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">אין שידוכים רשומים.</Typography>
+        ) : (
+          <Stack spacing={1}>
+            {pairings.map((pairing) => {
+              const otherName = pairing.participantAId === Number(id)
+                ? pairing.participantBName
+                : pairing.participantAName;
+              return (
+                <Stack key={pairing.id} direction="row" alignItems="center" spacing={1}>
+                  <Chip
+                    size="small"
+                    label={label(PAIRING_STATUS, pairing.status)}
+                    color={PAIRING_STATUS_COLOR[pairing.status] || 'default'}
+                    variant="outlined"
+                  />
+                  <Typography variant="body2">{otherName}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {label(PAIRING_ORIGIN, pairing.origin)}
+                    {pairing.sourceEventTitle ? ` · ${pairing.sourceEventTitle}` : ''}
+                  </Typography>
+                </Stack>
+              );
+            })}
+          </Stack>
+        )}
+      </Paper>
+
       <Typography variant="h6" gutterBottom>היסטוריית מפגשים</Typography>
       <Paper sx={{ height: 420 }}>
         <DataGrid
@@ -199,6 +245,13 @@ export default function ParticipantDetailPage() {
           pageSizeOptions={[25, 50]}
         />
       </Paper>
+
+      <PairingFormDialog
+        open={pairingOpen}
+        onClose={() => setPairingOpen(false)}
+        fixedParticipant={participant}
+        onSaved={load}
+      />
 
       <ParticipantFormDialog
         open={editOpen}

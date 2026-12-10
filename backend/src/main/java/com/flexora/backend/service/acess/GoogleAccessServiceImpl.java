@@ -31,7 +31,10 @@ import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.util.*;
 
-@Service
+// Same class name as google/service/acess/GoogleAccessServiceImpl. Nothing
+// imports this package, so it is an unused copy; named explicitly rather than
+// deleted, to leave the decision about removing it for later.
+@Service("legacyGoogleAccessService")
 public class GoogleAccessServiceImpl implements GoogleAccessService{
 
     @Value("${app.base-url}")
