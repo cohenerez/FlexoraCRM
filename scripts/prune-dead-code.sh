@@ -172,8 +172,11 @@ LEGACY=(
 # Only reachable once the backend stage is gone: until then the dead code
 # above still imports into it. Run it second.
 AUTH=(
+  "backend/src/main/java/com/flexora/backend/customValidations/customer/UniqueEmail.java"
   "backend/src/main/java/com/flexora/backend/customValidations/customer/UniqueEmailValidator.java"
+  "backend/src/main/java/com/flexora/backend/customValidations/user/UniqueEmail.java"
   "backend/src/main/java/com/flexora/backend/customValidations/user/UniqueEmailValidator.java"
+  "backend/src/main/java/com/flexora/backend/customValidations/user/UniqueUsername.java"
   "backend/src/main/java/com/flexora/backend/customValidations/user/UniqueUsernameValidator.java"
   "backend/src/main/java/com/flexora/backend/entity/Customer.java"
   "backend/src/main/java/com/flexora/backend/entity/CustomerLoginInfo.java"
@@ -230,6 +233,11 @@ check_references() {
     local fqcn="${f#backend/src/main/java/}"
     fqcn="${fqcn%.java}"
     fqcn="${fqcn//\//.}"
+    local simple="${fqcn##*.}"
+    local dir
+    dir="$(dirname "$f")"
+
+    # Explicit imports from anywhere.
     local hits
     hits=$(grep -rl --include='*.java' -E "^import +(static +)?${fqcn} *;" backend/src/main/java 2>/dev/null || true)
     while IFS= read -r hit; do
@@ -238,6 +246,20 @@ check_references() {
       echo "  STILL USED: $hit imports $fqcn"
       offenders=$((offenders + 1))
     done <<< "$hits"
+
+    # Same-package use needs no import, so the grep above cannot see it. This
+    # is how three @Constraint(validatedBy = ...) annotations slipped through
+    # once: the annotation and its validator sat side by side.
+    local sibling
+    for sibling in "$dir"/*.java; do
+      [[ -e "$sibling" ]] || continue
+      [[ "$sibling" == "$f" ]] && continue
+      printf '%s\n' "${files[@]}" | grep -qxF "$sibling" && continue
+      if grep -qE "\\b${simple}\\b" "$sibling"; then
+        echo "  STILL USED: $sibling refers to $simple in the same package"
+        offenders=$((offenders + 1))
+      fi
+    done
   done
   return $offenders
 }
