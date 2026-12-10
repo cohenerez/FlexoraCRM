@@ -223,7 +223,8 @@ stage_files() {
 # Guards against a list that has gone stale: if something still standing
 # imports a class on the way out, the deletion would not compile.
 check_references() {
-  local files=("$@") offenders=0
+  local files offenders=0
+  files=("$@")
   for f in "${files[@]}"; do
     [[ "$f" == *.java ]] || continue
     local fqcn="${f#backend/src/main/java/}"
@@ -270,11 +271,16 @@ verify() {
 
 # --- run ---------------------------------------------------------------------
 
-mapfile -t FILES < <(stage_files "$STAGE")
+# Read without mapfile: macOS ships bash 3.2, where that builtin does not exist.
+FILES=()
+while IFS= read -r line; do
+  [[ -n "$line" ]] && FILES+=("$line")
+done < <(stage_files "$STAGE")
 
 present=()
 missing=0
-for f in "${FILES[@]}"; do
+for f in "${FILES[@]:-}"; do
+  [[ -z "$f" ]] && continue
   if [[ -e "$f" ]]; then present+=("$f"); else missing=$((missing + 1)); fi
 done
 
