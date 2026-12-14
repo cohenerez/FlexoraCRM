@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -35,11 +34,7 @@ public class InvitationController {
         this.participantService = participantService;
     }
 
-    /**
-     * Who can still be added to this event. Each candidate carries metGuests:
-     * how many people already on the list they have met before, so the warning
-     * is visible while choosing rather than after inviting.
-     */
+
     @GetMapping("/api/events/{eventId}/candidates")
     public List<ParticipantDTO> candidates(@PathVariable Long eventId,
                                            @RequestParam(required = false) String q,
@@ -50,22 +45,17 @@ public class InvitationController {
         return participantService.findEventCandidates(eventId, q, gender, city, ageMin, ageMax);
     }
 
-    /** The guest list of one event. */
     @GetMapping("/api/events/{eventId}/invitations")
     public List<InvitationDTO> byEvent(@PathVariable Long eventId) {
         return invitationService.findByEvent(eventId);
     }
 
-    /**
-     * Pairs on this guest list who have already attended an event together.
-     * This is the duplicate-pair warning for the invitation screen.
-     */
+
     @GetMapping("/api/events/{eventId}/met-pairs")
     public List<MetPairDTO> metPairs(@PathVariable Long eventId) {
         return invitationService.findMetPairs(eventId);
     }
 
-    /** Add a whole selection to an event in one call. */
     @PostMapping("/api/events/{eventId}/invitations")
     public ResponseEntity<List<InvitationDTO>> inviteMany(@PathVariable Long eventId,
                                                           @RequestBody BulkInviteRequest request) {
@@ -74,7 +64,6 @@ public class InvitationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    /** Every event this participant has been invited to. */
     @GetMapping("/api/participants/{participantId}/invitations")
     public List<InvitationDTO> byParticipant(@PathVariable Long participantId) {
         return invitationService.findByParticipant(participantId);
@@ -86,7 +75,7 @@ public class InvitationController {
         return invitationService.updateStatus(id, status);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+
     @DeleteMapping("/api/invitations/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         return invitationService.delete(id)

@@ -17,7 +17,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { DataGrid } from '@mui/x-data-grid';
 
 import { eventsApi } from '../api/resources';
-import { GENDER, INVITATION_CHANNEL, label } from '../labels';
+import { GENDER, INVITATION_CHANNEL, formatRange, label } from '../labels';
 
 /**
  * Picks people to add to an event.
@@ -26,7 +26,7 @@ import { GENDER, INVITATION_CHANNEL, label } from '../labels';
  * everyone who must never be invited, and tells us how many of the current
  * guests each person has met before.
  */
-export default function InviteDialog({ open, onClose, eventId, onInvited }) {
+export default function InviteDialog({ open, onClose, eventId, event, onInvited }) {
   const [rows, setRows] = useState([]);
   const [selection, setSelection] = useState({ type: 'include', ids: new Set() });
   const [channel, setChannel] = useState('WHATSAPP');
@@ -62,7 +62,16 @@ export default function InviteDialog({ open, onClose, eventId, onInvited }) {
     return () => clearTimeout(timer);
   }, [open, load]);
 
-  const set = (field) => (event) => setFilters((prev) => ({ ...prev, [field]: event.target.value }));
+  const set = (field) => (changeEvent) =>
+    setFilters((prev) => ({ ...prev, [field]: changeEvent.target.value }));
+
+  // The server already narrows to the event's age range when the age boxes are
+  // empty. Saying so is the difference between "there is nobody" and "there is
+  // nobody in this range", which are very different problems.
+  const targetRange = event && (event.targetAgeMin || event.targetAgeMax)
+    ? formatRange(event.targetAgeMin, event.targetAgeMax)
+    : null;
+  const narrowed = Boolean(targetRange) && !filters.ageMin && !filters.ageMax;
 
   const handleInvite = async () => {
     setSaving(true);
@@ -125,6 +134,13 @@ export default function InviteDialog({ open, onClose, eventId, onInvited }) {
             ))}
           </TextField>
         </Stack>
+
+        {narrowed && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            מוצגים רק מועמדים בטווח הגילאים של המפגש ({targetRange}). כדי לראות
+            אחרים, מלאי את שדות הגיל.
+          </Alert>
+        )}
 
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 

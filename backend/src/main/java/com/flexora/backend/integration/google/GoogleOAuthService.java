@@ -25,13 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.flexora.backend.model.AppUser;
 import com.flexora.backend.repository.AppUserRepository;
 
-/**
- * The OAuth dance and nothing else: build the consent URL, swap the code for
- * tokens, keep the access token fresh, disconnect.
- *
- * Capability services never touch this class; they ask
- * {@link GoogleRequestFactory} for an authorised request factory.
- */
 @Service
 public class GoogleOAuthService {
 
@@ -60,13 +53,10 @@ public class GoogleOAuthService {
         return properties.configured();
     }
 
-    /** The URL to send the browser to. state carries the user id back to us. */
     public String consentUrl(Integer appUserId, Set<GoogleScope> scopes) {
         List<String> scopeUris = scopes.stream().map(GoogleScope::uri).toList();
         return new GoogleAuthorizationCodeRequestUrl(
                 properties.getClientId(), properties.getRedirectUri(), scopeUris)
-                // offline + consent is what makes Google hand back a refresh
-                // token; without both, a reconnect returns only an access token.
                 .setAccessType("offline")
                 .setApprovalPrompt("force")
                 .setState(String.valueOf(appUserId))
@@ -89,8 +79,6 @@ public class GoogleOAuthService {
         connection.setAppUser(user);
         connection.setAccessTokenEncrypted(tokenCipher.encrypt(response.getAccessToken()));
 
-        // Google omits the refresh token on re-consent in some flows: keep the
-        // one already stored rather than wiping it.
         if (response.getRefreshToken() != null) {
             connection.setRefreshTokenEncrypted(tokenCipher.encrypt(response.getRefreshToken()));
         }
@@ -106,7 +94,6 @@ public class GoogleOAuthService {
         return connectionRepository.save(connection);
     }
 
-    /** Returns a usable access token, refreshing first when it is about to expire. */
     @Transactional
     public String freshAccessToken(GoogleConnection connection) throws IOException {
         if (!connection.accessTokenExpired()) {
@@ -155,12 +142,7 @@ public class GoogleOAuthService {
         return Instant.now().plusSeconds(seconds == null ? 3600 : seconds);
     }
 
-    /**
-     * The address of the account that just granted consent, read from the
-     * id_token that comes back with the code exchange. Returns null rather
-     * than failing: the connection itself is still valid without it, and the
-     * status endpoint already treats a missing address as empty.
-     */
+
     private String emailOf(GoogleTokenResponse response) {
         try {
             GoogleIdToken idToken = response.parseIdToken();

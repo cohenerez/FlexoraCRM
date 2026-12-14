@@ -14,12 +14,12 @@ import {
   Typography,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { DataGrid, GridActionsCellItem } from '@mui/x-data-grid';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { eventsApi, invitationsApi } from '../api/resources';
-import { useAuth } from '../auth/AuthContext';
-import { isAdmin } from '../auth/roles';
+import useIsPhone from '../hooks/useIsPhone';
 import {
   EVENT_STATUS,
   EVENT_STATUS_COLOR,
@@ -27,9 +27,16 @@ import {
   INVITATION_CHANNEL,
   INVITATION_STATUS,
   formatDateTime,
+  formatRange,
+  plural,
   label,
 } from '../labels';
+import BulkWhatsAppDialog from '../components/BulkWhatsAppDialog';
 import EventFormDialog from '../components/EventFormDialog';
+import RefreshBar from '../components/RefreshBar';
+import useLoader from '../hooks/useLoader';
+import SmsInvitesDialog from '../components/SmsInvitesDialog';
+import { messages, openWhatsApp } from '../whatsapp';
 import InviteDialog from '../components/InviteDialog';
 
 // How the two know each other, for the warning line. A pair can be both
@@ -42,21 +49,26 @@ function metPairDetail(pair) {
   return parts.length ? ` — ${parts.join(', ')}` : '';
 }
 
+// What a phone keeps. The person and what state they are in survive;
+// everything else is a column you can see on a laptop.
+const PHONE_COLUMNS = { participantPhone: false, participantAge: false, participantGender: false, participantCity: false, channel: false, invitedAt: false };
+
 export default function EventDetailPage() {
+  const isPhone = useIsPhone();
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const canDelete = isAdmin(user);
 
   const [event, setEvent] = useState(null);
   const [invitations, setInvitations] = useState([]);
   const [metPairs, setMetPairs] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
+  const { loading, refreshing, run } = useLoader();
   const [editOpen, setEditOpen] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(() => run(async () => {
     setError(null);
     const [eventData, invitationData, pairData] = await Promise.allSettled([
       eventsApi.get(id),
@@ -77,8 +89,7 @@ export default function EventDetailPage() {
     if (failures.length) {
       setError(`טעינה נכשלה: ${failures.join(', ')}`);
     }
-    setLoading(false);
-  }, [id]);
+  }), [run, id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -103,7 +114,7 @@ export default function EventDetailPage() {
   }, [load]);
 
   const columns = useMemo(() => [
-    { field: 'participantName', headerName: 'שם', flex: 1, minWidth: 140 },
+    { field: 'participantName', headerName: 'שם', flex: 1, minWidth: isPhone ? 110 : 140 },
     { field: 'participantPhone', headerName: 'טלפון', width: 130 },
     { field: 'participantAge', headerName: 'גיל', width: 70, type: 'number' },
     {
@@ -116,7 +127,7 @@ export default function EventDetailPage() {
     {
       field: 'status',
       headerName: 'סטטוס',
-      width: 160,
+      width: isPhone ? 120 : 160,
       sortable: false,
       renderCell: (params) => (
         <Select
@@ -144,12 +155,26 @@ export default function EventDetailPage() {
       width: 140,
       valueFormatter: (value) => formatDateTime(value),
     },
-    ...(canDelete ? [{
+    {
       field: 'actions',
       type: 'actions',
       headerName: '',
-      width: 60,
+      width: 88,
       getActions: (params) => [
+        <GridActionsCellItem
+          icon={<WhatsAppIcon />}
+          label="וואטסאפ"
+          onClick={() => openWhatsApp(
+            params.row.participantPhone,
+            messages.invite(
+              params.row.participantName,
+              event.title,
+              formatDateTime(event.startsAt),
+              event.location,
+            ),
+          )}
+          disabled={!params.row.participantPhone}
+        />,
         <GridActionsCellItem
           icon={<DeleteIcon />}
           label="הסרה"
@@ -157,8 +182,8 @@ export default function EventDetailPage() {
           color="error"
         />,
       ],
-    }] : []),
-  ], [canDelete, changeStatus, removeInvitation]);
+    },
+  ], [changeStatus, removeInvitation, event, isPhone]);
 
   if (loading) {
     return <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box>;
@@ -166,29 +191,46 @@ export default function EventDetailPage() {
 
   if (!event) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box>
         <Alert severity="error">המפגש לא נמצא</Alert>
         <Button sx={{ mt: 2 }} onClick={() => navigate('/events')}>חזרה למפגשים</Button>
       </Box>
     );
   }
 
+  // A met-pair names participants, while removal works on invitations, so the
+  // banner needs the bridge between the two.
+  const invitationIdOf = (participantId) =>
+    invitations.find((guest) => guest.participantId === participantId)?.id;
+
+  // Flagged, not forbidden. The range on an event is Efrat's guideline, and
+  // she is entitled to invite someone just outside it on purpose - she should
+  // just be able to see that she did.
+  const outsideRange = (event.targetAgeMin || event.targetAgeMax)
+    ? invitations.filter((guest) => guest.participantAge != null
+        && ((event.targetAgeMin && guest.participantAge < event.targetAgeMin)
+          || (event.targetAgeMax && guest.participantAge > event.targetAgeMax)))
+    : [];
+
   return (
-    <Box sx={{ p: 3 }}>
-      <Button size="small" onClick={() => navigate('/events')} sx={{ mb: 1 }}>
-        ← חזרה למפגשים
+    <Box>
+      <RefreshBar active={refreshing} />
+
+      <Button size="small" onClick={() => navigate('/events')} sx={{ mb: 2, mr: -1.5 }}>
+        חזרה למפגשים
       </Button>
 
-      <Paper sx={{ p: 3, mb: 2 }}>
+      <Paper variant="outlined" sx={{ p: 3.5, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-          <Typography variant="h5" component="h1">{event.title}</Typography>
-          <Button size="small" onClick={() => setEditOpen(true)}>עריכה</Button>
+          <Typography variant="h2" component="h1">{event.title}</Typography>
           <Chip
             size="small"
             label={label(EVENT_STATUS, event.status)}
             color={EVENT_STATUS_COLOR[event.status] || 'default'}
             variant="outlined"
           />
+          <Box sx={{ flexGrow: 1 }} />
+          <Button size="small" variant="outlined" onClick={() => setEditOpen(true)}>עריכה</Button>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {formatDateTime(event.startsAt)} · {event.location || 'מיקום לא נקבע'}
@@ -203,15 +245,67 @@ export default function EventDetailPage() {
         </Stack>
       </Paper>
 
+      {outsideRange.length > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          <AlertTitle>
+            {plural(outsideRange.length, 'מוזמן אחד', 'מוזמנים')} מחוץ לטווח הגילאים
+            של המפגש ({formatRange(event.targetAgeMin, event.targetAgeMax)})
+          </AlertTitle>
+          <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
+            {outsideRange.map((guest) => (
+              <Chip
+                key={guest.id}
+                size="small"
+                variant="outlined"
+                label={`${guest.participantName} · ${guest.participantAge}`}
+                onDelete={() => removeInvitation(guest.id)}
+                deleteIcon={<DeleteIcon fontSize="small" />}
+              />
+            ))}
+          </Stack>
+        </Alert>
+      )}
+
       {metPairs.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          <AlertTitle>{metPairs.length} צמדים ברשימה כבר נפגשו</AlertTitle>
-          <Stack spacing={0.5} sx={{ mt: 1 }}>
+          <AlertTitle>
+            {plural(metPairs.length, 'צמד אחד', 'צמדים')} ברשימה כבר נפגשו
+          </AlertTitle>
+          <Stack spacing={1} sx={{ mt: 1 }}>
             {metPairs.map((pair) => (
-              <Typography key={`${pair.firstParticipantId}-${pair.secondParticipantId}`} variant="body2">
-                {pair.firstParticipantName} ו{pair.secondParticipantName}
-                {metPairDetail(pair)}
-              </Typography>
+              <Stack
+                key={`${pair.firstParticipantId}-${pair.secondParticipantId}`}
+                direction="row"
+                spacing={1}
+                alignItems="center"
+                flexWrap="wrap"
+                useFlexGap
+              >
+                {/* Either one resolves the overlap, so both are offered and
+                    neither is presented as the one who should go. */}
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={pair.firstParticipantName}
+                  onDelete={invitationIdOf(pair.firstParticipantId)
+                    ? () => removeInvitation(invitationIdOf(pair.firstParticipantId))
+                    : undefined}
+                  deleteIcon={<DeleteIcon fontSize="small" />}
+                />
+                <Typography variant="body2" component="span">ו־</Typography>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={pair.secondParticipantName}
+                  onDelete={invitationIdOf(pair.secondParticipantId)
+                    ? () => removeInvitation(invitationIdOf(pair.secondParticipantId))
+                    : undefined}
+                  deleteIcon={<DeleteIcon fontSize="small" />}
+                />
+                <Typography variant="body2" color="text.secondary" component="span">
+                  {metPairDetail(pair)}
+                </Typography>
+              </Stack>
             ))}
           </Stack>
         </Alert>
@@ -221,11 +315,28 @@ export default function EventDetailPage() {
 
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
         <Typography variant="h6">רשימת מוזמנים</Typography>
+        <Button
+          variant="outlined"
+          disabled={invitations.length === 0}
+          onClick={() => setSmsOpen(true)}
+        >
+          הזמנות ב‑SMS
+        </Button>
+        <Button
+          variant="outlined"
+          disabled={invitations.length === 0}
+          onClick={() => setBulkOpen(true)}
+        >
+          וואטסאפ
+        </Button>
         <Button variant="contained" onClick={() => setInviteOpen(true)}>הוספת מוזמנים</Button>
       </Stack>
 
       <Paper sx={{ height: 520 }}>
         <DataGrid
+          columnVisibilityModel={isPhone ? PHONE_COLUMNS : undefined}
+          disableColumnMenu={isPhone}
+          disableColumnSorting={isPhone}
           rows={invitations}
           columns={columns}
           disableRowSelectionOnClick
@@ -241,10 +352,25 @@ export default function EventDetailPage() {
         onSaved={load}
       />
 
+      <SmsInvitesDialog
+        open={smsOpen}
+        onClose={() => setSmsOpen(false)}
+        event={event}
+        onChanged={load}
+      />
+
+      <BulkWhatsAppDialog
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        guests={invitations}
+        event={event}
+      />
+
       <InviteDialog
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         eventId={id}
+        event={event}
         onInvited={load}
       />
     </Box>

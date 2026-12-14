@@ -22,7 +22,6 @@ public interface ParticipantService {
 
     boolean delete(Long id);
 
-    /** Any argument may be null, meaning "do not filter on this". */
     List<Participant> search(String text,
                              ParticipantStatus status,
                              Gender gender,
@@ -30,10 +29,7 @@ public interface ParticipantService {
                              Integer ageMin,
                              Integer ageMax);
 
-    /**
-     * People who could still be added to this event: eligible, not already on the
-     * guest list, each carrying how many of the current guests they have met.
-     */
+
     List<ParticipantDTO> findEventCandidates(Long eventId,
                                              String text,
                                              Gender gender,
@@ -41,10 +37,8 @@ public interface ParticipantService {
                                              Integer ageMin,
                                              Integer ageMax);
 
-    /** Everyone this participant has already attended an event with. */
     List<ParticipantDTO> findAlreadyMet(Long participantId);
 
-    /** Candidates for an event, with everyone this participant already met removed. */
     List<Participant> findCandidatesNotYetMet(Long participantId,
                                               ParticipantStatus status,
                                               Gender gender,

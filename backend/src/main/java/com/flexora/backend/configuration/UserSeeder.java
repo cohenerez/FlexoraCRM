@@ -15,14 +15,7 @@ import com.flexora.backend.model.AppUser;
 import com.flexora.backend.model.Role;
 import com.flexora.backend.repository.AppUserRepository;
 
-/**
- * Creates the two accounts the system ships with: one ADMIN (the business owner)
- * and one OPERATOR (day to day staff). Runs only while the user table is empty.
- *
- * Passwords come from APP_ADMIN_PASSWORD / APP_OPERATOR_PASSWORD. If one is not
- * supplied a random password is generated and logged once, so a development start
- * still works and no fixed default password ever ships.
- */
+
 @Component
 @Order(1)
 public class UserSeeder implements CommandLineRunner {

@@ -13,17 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * AES-GCM for the OAuth tokens at rest.
- *
- * The key comes from APP_TOKEN_KEY, base64 of 32 random bytes:
- *     openssl rand -base64 32
- *
- * With no key configured a random one is generated per start, which keeps local
- * development working and makes any stored token unreadable after a restart —
- * deliberately, so an unconfigured deployment fails loudly rather than storing
- * mailbox keys in the clear.
- */
+
 @Component
 public class TokenCipher {
 

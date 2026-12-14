@@ -1,14 +1,22 @@
 // src/pages/EventsPage.js
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Button, Chip, LinearProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Paper } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 
 import { eventsApi } from '../api/resources';
+import useIsPhone from '../hooks/useIsPhone';
+import PageHeader from '../components/PageHeader';
+import RefreshBar from '../components/RefreshBar';
 import EventFormDialog from '../components/EventFormDialog';
 import { EVENT_STATUS, EVENT_STATUS_COLOR, formatDateTime, label } from '../labels';
 
+// What a phone keeps. The person and what state they are in survive;
+// everything else is a column you can see on a laptop.
+const PHONE_COLUMNS = { location: false, confirmedCount: false, attendedCount: false, capacity: false, seatsLeft: false };
+
 export default function EventsPage() {
+  const isPhone = useIsPhone();
   const navigate = useNavigate();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +38,7 @@ export default function EventsPage() {
     {
       field: 'startsAt',
       headerName: 'מועד',
-      width: 150,
+      width: isPhone ? 118 : 150,
       valueFormatter: (value) => formatDateTime(value),
     },
     { field: 'location', headerName: 'מיקום', flex: 1, minWidth: 160 },
@@ -57,20 +65,25 @@ export default function EventsPage() {
       type: 'number',
       valueFormatter: (value) => (value === null || value === undefined ? '—' : value),
     },
-  ], []);
+  ], [isPhone]);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h5" component="h1">מפגשים</Typography>
+    <Box>
+      <PageHeader
+        title="מפגשים"
+        subtitle={rows.length ? `${rows.length} מפגשים` : undefined}
+      >
         <Button variant="contained" onClick={() => setFormOpen(true)}>מפגש חדש</Button>
-      </Stack>
+      </PageHeader>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      <Paper sx={{ height: 520 }}>
-        {loading && <LinearProgress />}
+      <Paper variant="outlined" sx={{ height: 560, overflow: 'hidden' }}>
+        <RefreshBar active={loading} />
         <DataGrid
+          columnVisibilityModel={isPhone ? PHONE_COLUMNS : undefined}
+          disableColumnMenu={isPhone}
+          disableColumnSorting={isPhone}
           rows={rows}
           columns={columns}
           loading={loading}

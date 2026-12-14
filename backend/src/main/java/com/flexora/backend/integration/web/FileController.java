@@ -24,7 +24,6 @@ import com.flexora.backend.integration.spi.FileGateway;
 import com.flexora.backend.integration.spi.model.StoredFile;
 import com.flexora.backend.repository.AppUserRepository;
 
-/** Depends on {@link FileGateway}; Drive is just the implementation behind it. */
 @RestController
 @RequestMapping("/api/files")
 public class FileController {

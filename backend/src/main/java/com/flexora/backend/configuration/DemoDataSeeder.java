@@ -96,8 +96,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         eventRepository.saveAll(List.of(past, upcoming, draft));
 
-        // Six people actually attended the first event. They are the ones the
-        // duplicate-pair warning has to catch later.
+
         List<Participant> attendedPast = List.of(
                 women.get(0), women.get(1), women.get(2),
                 men.get(0), men.get(1), men.get(2));

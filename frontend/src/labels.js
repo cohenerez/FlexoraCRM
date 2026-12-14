@@ -85,10 +85,71 @@ export const PAIRING_ORIGIN = {
   EVENT: 'נוצר במפגש',
 };
 
+export const TASK_STATUS = {
+  OPEN: 'פתוחה',
+  DONE: 'בוצעה',
+};
+
+export const TASK_PRIORITY = {
+  LOW: 'נמוכה',
+  NORMAL: 'רגילה',
+  HIGH: 'גבוהה',
+};
+
+export const TASK_PRIORITY_COLOR = {
+  LOW: 'default',
+  NORMAL: 'default',
+  HIGH: 'warning',
+};
+
+/**
+ * Hebrew counts differently at one: "מוזמן אחד", not "1 מוזמנים". Takes the
+ * singular and plural forms and picks, with the number isolated so it does not
+ * get reordered beside the words.
+ */
+export const plural = (count, one, many) => (count === 1 ? one : `${ltr(count)} ${many}`);
+
 export const label = (map, key) => map[key] ?? key ?? '';
 
+/**
+ * Wraps a run of digits and punctuation so it keeps its own direction inside
+ * Hebrew text.
+ *
+ * Without this the browser reorders it by the bidi algorithm and an age range
+ * of 28-38 is displayed as 38-28, which is not a formatting quibble - it is
+ * the wrong number. U+2066 opens a left-to-right isolate and U+2069 closes it.
+ */
+export const ltr = (text) => (text === null || text === undefined || text === ''
+  ? ''
+  : `\u2066${text}\u2069`);
+
+/** An age range that still reads low to high beside Hebrew. */
+export const formatRange = (min, max) => {
+  if (min && max) return ltr(`${min}-${max}`);
+  if (min) return ltr(`${min}+`);
+  if (max) return `עד ${ltr(max)}`;
+  return '';
+};
+
 export const formatDateTime = (value) =>
-  value ? new Date(value).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  (value
+    ? ltr(new Date(value).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' }))
+    : '');
 
 export const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString('he-IL', { dateStyle: 'short' }) : '';
+  (value ? ltr(new Date(value).toLocaleDateString('he-IL', { dateStyle: 'short' })) : '');
+
+export const INTAKE_STATUS = {
+  NEEDS_REVIEW: 'ממתין לבדיקה',
+  CREATED: 'נוצר משתתף',
+  MATCHED: 'עודכן משתתף קיים',
+  DISMISSED: 'נדחה',
+};
+
+export const INTAKE_SOURCE = {
+  META_LEAD_ADS: 'מודעת לידים',
+  GOOGLE_FORM: 'טופס גוגל',
+  WHATSAPP: 'וואטסאפ',
+  REFERRAL: 'הפניה',
+  MANUAL: 'הזנה ידנית',
+};

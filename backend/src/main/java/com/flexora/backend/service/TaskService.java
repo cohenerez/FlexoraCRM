@@ -1,18 +1,29 @@
 package com.flexora.backend.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.flexora.backend.dto.TaskDTO;
+import com.flexora.backend.dto.TaskRequest;
 import com.flexora.backend.model.TaskStatus;
 
 public interface TaskService {
 
-    /** Every argument is optional; null means "do not filter on this". */
-    List<TaskDTO> search(TaskStatus status, Long participantId, Long eventId, Boolean overdueOnly);
+    List<TaskDTO> find(TaskStatus status);
 
-    TaskDTO create(TaskDTO dto);
+    List<TaskDTO> findByParticipant(Long participantId);
 
-    TaskDTO update(Long id, TaskDTO dto);
+    List<TaskDTO> findByEvent(Long eventId);
+
+    List<TaskDTO> findByPairing(Long pairingId);
+
+    TaskDTO create(TaskRequest request);
+
+    TaskDTO update(Long id, TaskRequest request);
+
+    TaskDTO toggle(Long id);
 
     boolean delete(Long id);
+
+    Map<String, Long> summary();
 }

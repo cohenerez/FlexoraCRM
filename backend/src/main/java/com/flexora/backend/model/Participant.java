@@ -50,10 +50,7 @@ public class Participant {
     @Column(nullable = false, length = 20)
     private Gender gender;
 
-    /**
-     * Date of birth, never age. An age column is correct on the day it is typed
-     * and quietly wrong a year later; filtering computes from this.
-     */
+
     @Column(name = "birth_date")
     private LocalDate birthDate;
 

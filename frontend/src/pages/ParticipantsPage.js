@@ -16,6 +16,9 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 
 import { participantsApi } from '../api/resources';
+import useIsPhone from '../hooks/useIsPhone';
+import PageHeader from '../components/PageHeader';
+import Person from '../components/Person';
 import ParticipantFormDialog from '../components/ParticipantFormDialog';
 import {
   GENDER,
@@ -27,7 +30,12 @@ import {
 
 const EMPTY_FILTERS = { q: '', gender: '', status: '', city: '', ageMin: '', ageMax: '' };
 
+// What a phone keeps. The person and what state they are in survive;
+// everything else is a column you can see on a laptop.
+const PHONE_COLUMNS = { phone: false, gender: false, source: false };
+
 export default function ParticipantsPage() {
+  const isPhone = useIsPhone();
   const navigate = useNavigate();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [rows, setRows] = useState([]);
@@ -56,16 +64,27 @@ export default function ParticipantsPage() {
   const set = (field) => (event) => setFilters((prev) => ({ ...prev, [field]: event.target.value }));
 
   const columns = useMemo(() => [
-    { field: 'fullName', headerName: 'שם', flex: 1, minWidth: 140 },
+    {
+      field: 'fullName',
+      headerName: 'שם',
+      flex: 1,
+      minWidth: isPhone ? 150 : 220,
+      renderCell: (params) => (
+        <Person
+          name={params.value}
+          detail={[params.row.city, params.row.age ? `${params.row.age}` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      ),
+    },
     { field: 'phone', headerName: 'טלפון', width: 130 },
-    { field: 'age', headerName: 'גיל', width: 70, type: 'number' },
     {
       field: 'gender',
       headerName: 'מגדר',
       width: 90,
       valueFormatter: (value) => label(GENDER, value),
     },
-    { field: 'city', headerName: 'עיר', width: 120 },
     {
       field: 'status',
       headerName: 'סטטוס',
@@ -85,23 +104,25 @@ export default function ParticipantsPage() {
       width: 110,
       valueFormatter: (value) => label(PARTICIPANT_SOURCE, value),
     },
-  ], []);
+  ], [isPhone]);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h5" component="h1">משתתפים</Typography>
+    <Box>
+      <PageHeader
+        title="משתתפים"
+        subtitle={rows.length ? `${rows.length} רשומים` : undefined}
+      >
         <Button variant="contained" onClick={() => setFormOpen(true)}>משתתף חדש</Button>
-      </Stack>
+      </PageHeader>
 
-      <Paper sx={{ p: 2, mb: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2.5 }}>
         <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
           <TextField
             label="חיפוש לפי שם או טלפון"
             value={filters.q}
             onChange={set('q')}
             size="small"
-            sx={{ minWidth: 220 }}
+            sx={{ flexGrow: 1, minWidth: 220 }}
           />
           <TextField label="עיר" value={filters.city} onChange={set('city')} size="small" sx={{ width: 140 }} />
           <TextField select label="מגדר" value={filters.gender} onChange={set('gender')} size="small" sx={{ width: 120 }}>
@@ -125,8 +146,12 @@ export default function ParticipantsPage() {
 
       <Paper sx={{ height: 560 }}>
         <DataGrid
+          columnVisibilityModel={isPhone ? PHONE_COLUMNS : undefined}
+          disableColumnMenu={isPhone}
+          disableColumnSorting={isPhone}
           rows={rows}
           columns={columns}
+          rowHeight={60}
           loading={loading}
           disableRowSelectionOnClick
           onRowClick={(params) => navigate(`/participants/${params.row.id}`)}

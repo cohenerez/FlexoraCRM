@@ -9,10 +9,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-/**
- * Small helpers so the adapters read as HTTP calls rather than null checks.
- * Google's JSON omits absent fields entirely, so every read has to tolerate it.
- */
+
 public final class GoogleJson {
 
     private GoogleJson() {

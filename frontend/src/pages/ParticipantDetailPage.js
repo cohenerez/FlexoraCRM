@@ -15,8 +15,16 @@ import {
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { pairingsApi, participantsApi } from '../api/resources';
+import { pairingsApi, participantsApi, tasksApi } from '../api/resources';
+import useIsPhone from '../hooks/useIsPhone';
 import PairingFormDialog from '../components/PairingFormDialog';
+import Person from '../components/Person';
+import RefreshBar from '../components/RefreshBar';
+import useLoader from '../hooks/useLoader';
+import TaskFormDialog from '../components/TaskFormDialog';
+import TaskList from '../components/TaskList';
+import WhatsAppButton from '../components/WhatsAppButton';
+import { messages } from '../whatsapp';
 import ParticipantFormDialog from '../components/ParticipantFormDialog';
 import {
   GENDER,
@@ -30,6 +38,7 @@ import {
   PARTICIPANT_STATUS_COLOR,
   formatDate,
   formatDateTime,
+  formatRange,
   label,
 } from '../labels';
 
@@ -42,47 +51,71 @@ function Field({ title, children }) {
   );
 }
 
+// What a phone keeps. The person and what state they are in survive;
+// everything else is a column you can see on a laptop.
+const PHONE_COLUMNS = { channel: false, respondedAt: false };
+
 export default function ParticipantDetailPage() {
+  const isPhone = useIsPhone();
   const { id } = useParams();
   const navigate = useNavigate();
 
   const [participant, setParticipant] = useState(null);
   const [invitations, setInvitations] = useState([]);
   const [met, setMet] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pairings, setPairings] = useState([]);
   const [editOpen, setEditOpen] = useState(false);
   const [pairingOpen, setPairingOpen] = useState(false);
+  const { loading, refreshing, run } = useLoader();
+  const [tasks, setTasks] = useState([]);
+  const [taskOpen, setTaskOpen] = useState(false);
 
   // Settled rather than all: a failing history should not hide the person's
   // details, and the message should name the part that actually broke.
-  const load = useCallback(async () => {
+  // Ticking a box should look instant. The row flips here and the server is
+  // told after; only a failure puts it back, and nothing reloads the page.
+  const toggleTask = useCallback((task) => {
+    const next = task.status === 'DONE' ? 'OPEN' : 'DONE';
+    setTasks((prev) => prev.map((item) => (item.id === task.id
+      ? { ...item, status: next }
+      : item)));
+    tasksApi.toggle(task.id).catch(() => {
+      setTasks((prev) => prev.map((item) => (item.id === task.id
+        ? { ...item, status: task.status }
+        : item)));
+      setError('עדכון המשימה נכשל');
+    });
+  }, []);
+
+  const load = useCallback(() => run(async () => {
     setError(null);
-    const [person, history, metPeople, matches] = await Promise.allSettled([
+    const [person, history, metPeople, matches, todo] = await Promise.allSettled([
       participantsApi.get(id),
       participantsApi.invitations(id),
       participantsApi.met(id),
       pairingsApi.byParticipant(id),
+      tasksApi.byParticipant(id),
     ]);
 
     if (person.status === 'fulfilled') setParticipant(person.value);
     setInvitations(history.status === 'fulfilled' ? history.value : []);
     setMet(metPeople.status === 'fulfilled' ? metPeople.value : []);
     setPairings(matches.status === 'fulfilled' ? matches.value : []);
+    setTasks(todo.status === 'fulfilled' ? todo.value : []);
 
     const failures = [
       person.status === 'rejected' && 'פרטי המשתתף',
       history.status === 'rejected' && 'היסטוריית המפגשים',
       metPeople.status === 'rejected' && 'רשימת מי שכבר נפגש',
       matches.status === 'rejected' && 'השידוכים',
+      todo.status === 'rejected' && 'המשימות',
     ].filter(Boolean);
 
     if (failures.length) {
       setError(`טעינה נכשלה: ${failures.join(', ')}`);
     }
-    setLoading(false);
-  }, [id]);
+  }), [run, id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -97,7 +130,7 @@ export default function ParticipantDetailPage() {
     {
       field: 'eventStartsAt',
       headerName: 'מועד',
-      width: 150,
+      width: isPhone ? 118 : 150,
       valueFormatter: (value) => formatDateTime(value),
     },
     {
@@ -118,15 +151,17 @@ export default function ParticipantDetailPage() {
       width: 150,
       valueFormatter: (value) => formatDateTime(value),
     },
-  ], []);
+  ], [isPhone]);
 
+  // Only while there is genuinely nothing to show. A reload over existing
+  // content leaves the content alone - see useLoader.
   if (loading) {
     return <Box sx={{ p: 6, textAlign: 'center' }}><CircularProgress /></Box>;
   }
 
   if (!participant) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box>
         <Alert severity="error">{error || 'המשתתף לא נמצא'}</Alert>
         <Button sx={{ mt: 2 }} onClick={() => navigate('/participants')}>חזרה למשתתפים</Button>
       </Box>
@@ -134,26 +169,30 @@ export default function ParticipantDetailPage() {
   }
 
   const preferences = participant.preferences || {};
-  const range = [preferences.ageMin, preferences.ageMax].filter(Boolean).join('–');
+  const range = formatRange(preferences.ageMin, preferences.ageMax);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Button size="small" onClick={() => navigate('/participants')} sx={{ mb: 1 }}>
-        ← חזרה למשתתפים
+    <Box>
+      <RefreshBar active={refreshing} />
+
+      <Button size="small" onClick={() => navigate('/participants')} sx={{ mb: 2, mr: -1.5 }}>
+        חזרה למשתתפים
       </Button>
 
       {error && <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setError(null)}>{error}</Alert>}
 
-      <Paper sx={{ p: 3, mb: 2 }}>
+      <Paper variant="outlined" sx={{ p: 3.5, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-          <Typography variant="h5" component="h1">{participant.fullName}</Typography>
+          <Person name={participant.fullName} size={52} detail={[participant.city, range && `מחפש/ת ${range}`].filter(Boolean).join(' · ')} />
           <Chip
             size="small"
             label={label(PARTICIPANT_STATUS, participant.status)}
             color={PARTICIPANT_STATUS_COLOR[participant.status] || 'default'}
             variant="outlined"
           />
-          <Button size="small" onClick={() => setEditOpen(true)}>עריכה</Button>
+          <Box sx={{ flexGrow: 1 }} />
+          <WhatsAppButton phone={participant.phone} text={messages.followUp(participant.fullName)} />
+          <Button size="small" variant="outlined" onClick={() => setEditOpen(true)}>עריכה</Button>
         </Stack>
 
         <Grid container spacing={2} sx={{ mt: 1 }}>
@@ -197,6 +236,22 @@ export default function ParticipantDetailPage() {
       )}
 
       <Stack direction="row" alignItems="center" sx={{ mb: 1 }} spacing={2}>
+        <Typography variant="h6">משימות</Typography>
+        <Box sx={{ flexGrow: 1 }} />
+        <Button size="small" variant="outlined" onClick={() => setTaskOpen(true)}>
+          משימה חדשה
+        </Button>
+      </Stack>
+
+      <Paper variant="outlined" sx={{ mb: 3, overflow: 'hidden' }}>
+        <TaskList
+          tasks={tasks}
+          onToggle={toggleTask}
+          emptyText="אין משימות למשתתף הזה."
+        />
+      </Paper>
+
+      <Stack direction="row" alignItems="center" sx={{ mb: 1 }} spacing={2}>
         <Typography variant="h6">שידוכים</Typography>
         <Box sx={{ flexGrow: 1 }} />
         <Button size="small" variant="outlined" onClick={() => setPairingOpen(true)}>
@@ -204,7 +259,7 @@ export default function ParticipantDetailPage() {
         </Button>
       </Stack>
 
-      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+      <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
         {pairings.length === 0 ? (
           <Typography variant="body2" color="text.secondary">אין שידוכים רשומים.</Typography>
         ) : (
@@ -234,8 +289,11 @@ export default function ParticipantDetailPage() {
       </Paper>
 
       <Typography variant="h6" gutterBottom>היסטוריית מפגשים</Typography>
-      <Paper sx={{ height: 420 }}>
+      <Paper variant="outlined" sx={{ height: 420, overflow: 'hidden' }}>
         <DataGrid
+          columnVisibilityModel={isPhone ? PHONE_COLUMNS : undefined}
+          disableColumnMenu={isPhone}
+          disableColumnSorting={isPhone}
           rows={invitations}
           columns={columns}
           disableRowSelectionOnClick
@@ -245,6 +303,13 @@ export default function ParticipantDetailPage() {
           pageSizeOptions={[25, 50]}
         />
       </Paper>
+
+      <TaskFormDialog
+        open={taskOpen}
+        onClose={() => setTaskOpen(false)}
+        fixedParticipant={participant}
+        onSaved={load}
+      />
 
       <PairingFormDialog
         open={pairingOpen}

@@ -18,7 +18,6 @@ public interface EventService {
 
     boolean delete(Long id);
 
-    /** The entity plus the live counts the event screens need. */
     Optional<EventDTO> getWithCounts(Long id);
 
     List<EventDTO> findAllWithCounts();

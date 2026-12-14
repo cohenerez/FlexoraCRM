@@ -52,13 +52,7 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
                                      @Param("participantIds") Collection<Long> participantIds,
                                      @Param("attended") InvitationStatus attended);
 
-    /**
-     * For everyone outside the guest list, how many people ON the guest list they
-     * have already attended an event with.
-     *
-     * Rows of {candidateParticipantId, guestsAlreadyMet}. Candidates with no
-     * overlap simply do not appear.
-     */
+
     @Query("""
             select candidate.participant.id, count(distinct guest.participant.id)
               from Invitation guest, Invitation candidate
@@ -74,15 +68,7 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
                                          @Param("guestIds") Collection<Long> guestIds,
                                          @Param("attended") InvitationStatus attended);
 
-    /**
-     * The same overlap as countGuestsAlreadyMet, but as {candidateId, guestId}
-     * rows instead of a count.
-     *
-     * Counting is done in the service now that a meeting can also come from a
-     * pairing: two people who both attended an evening AND were matched
-     * privately have still met once, and adding two counts together would say
-     * twice. Set union says once.
-     */
+
     @Query("""
             select distinct candidate.participant.id, guest.participant.id
               from Invitation guest, Invitation candidate
@@ -98,7 +84,6 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
                                              @Param("attended") InvitationStatus attended);
 
 
-    /** How many events these two have both attended. Zero means they have not met. */
     @Query("""
             select count(distinct a.event.id)
               from Invitation a, Invitation b

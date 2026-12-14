@@ -27,7 +27,6 @@ import com.flexora.backend.integration.google.GoogleScope;
 import com.flexora.backend.integration.spi.FileGateway;
 import com.flexora.backend.integration.spi.model.StoredFile;
 
-/** Google Drive behind {@link FileGateway}. */
 @Component
 public class DriveFileGateway implements FileGateway {
 
@@ -74,8 +73,7 @@ public class DriveFileGateway implements FileGateway {
     public StoredFile upload(Integer appUserId, String name, String contentType, byte[] content) {
         HttpRequestFactory http = requestFactory.authorizedFor(appUserId, EnumSet.of(GoogleScope.DRIVE_FILE));
         try {
-            // Drive's multipart upload: a JSON metadata part, then the bytes,
-            // joined by a boundary we pick ourselves.
+
             String boundary = "flexora" + System.nanoTime();
             JsonObject metadata = new JsonObject();
             metadata.addProperty("name", name);

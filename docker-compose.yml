@@ -29,6 +29,12 @@ services:
       DB_NAME: ${DB_NAME:-flexoracrm}
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      # Normally untouched. scripts/rebaseline.sh flips these for one run so
+      # Hibernate can build a clean schema to photograph.
+      DDL_AUTO: ${DDL_AUTO:-validate}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
+      DEMO_DATA: ${DEMO_DATA:-false}
+      SMS_PROVIDER: ${SMS_PROVIDER:-none}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}

@@ -38,13 +38,11 @@ public class PairingController {
         return pairingService.get(id);
     }
 
-    /** Every match this person has been part of, newest first. */
     @GetMapping("/api/participants/{participantId}/pairings")
     public List<PairingDTO> byParticipant(@PathVariable Long participantId) {
         return pairingService.findByParticipant(participantId);
     }
 
-    /** Matches that came out of this evening. */
     @GetMapping("/api/events/{eventId}/pairings")
     public List<PairingDTO> byEvent(@PathVariable Long eventId) {
         return pairingService.findByEvent(eventId);
@@ -60,10 +58,7 @@ public class PairingController {
         return pairingService.update(id, request);
     }
 
-    /**
-     * Separate from a plain status change because it is a disclosure of one
-     * person's details to another, and the date it happened is recorded.
-     */
+
     @PostMapping("/api/pairings/{id}/share-details")
     public PairingDTO shareDetails(@PathVariable Long id) {
         return pairingService.shareDetails(id);

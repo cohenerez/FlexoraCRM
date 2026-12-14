@@ -27,6 +27,14 @@ public class InvitationDTO {
     private Long participantId;
     private String participantName;
     private String participantPhone;
+    /** Needed on the guest list so a bulk send can show who agreed to be contacted. */
+    private boolean participantMarketingConsent;
+
+    /** When the carrier took this guest's message; null means it never went. */
+    private LocalDateTime smsSentAt;
+
+    /** Why it did not go, when it did not. A kosher handset shows up here. */
+    private String smsError;
     private Integer participantAge;
     private Gender participantGender;
     private String participantCity;

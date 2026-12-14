@@ -83,13 +83,9 @@ public class PairingServiceImpl implements PairingService {
                     "A participant cannot be paired with themselves");
         }
 
-        // One pair is one row whichever way round it arrives.
         long lowId = Math.min(request.getParticipantAId(), request.getParticipantBId());
         long highId = Math.max(request.getParticipantAId(), request.getParticipantBId());
 
-        // A second attempt at the same couple is allowed once the first is
-        // closed - people do try again - but two open ones would just be a
-        // duplicate on the screen.
         Optional<Pairing> open = pairingRepository.findOpenBetween(lowId, highId, PairingStatus.CLOSED);
         if (open.isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -157,11 +153,7 @@ public class PairingServiceImpl implements PairingService {
         return true;
     }
 
-    /**
-     * The moment details were handed over is recorded once and never moved.
-     * Reaching any later status implies it happened, so a status jumped
-     * straight to MET still leaves a date behind.
-     */
+
     private void stampDetailsShared(Pairing pairing) {
         if (pairing.getDetailsSharedAt() == null && pairing.getStatus() != PairingStatus.SUGGESTED) {
             pairing.setDetailsSharedAt(LocalDateTime.now());

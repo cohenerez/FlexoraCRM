@@ -36,7 +36,11 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
+                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                // Meta's servers have no cookie to carry a CSRF token. The
+                // webhook is authenticated by its HMAC signature instead,
+                // which is the stronger check for a server-to-server call.
+                .ignoringRequestMatchers("/api/webhooks/**"))
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
@@ -47,6 +51,9 @@ public class SecurityConfig {
                 // Google sends the browser here; the user id travels in the
                 // state parameter, so there is no session to authenticate yet.
                 .requestMatchers("/api/google/callback").permitAll()
+                // Inbound leads. Open by necessity, guarded by a signature:
+                // see MetaWebhookController.
+                .requestMatchers("/api/webhooks/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginProcessingUrl("/api/auth/login")

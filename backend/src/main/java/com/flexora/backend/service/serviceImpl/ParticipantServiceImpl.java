@@ -25,6 +25,8 @@ import com.flexora.backend.model.Participant;
 import com.flexora.backend.model.ParticipantSource;
 import com.flexora.backend.model.ParticipantStatus;
 import com.flexora.backend.model.PairingStatus;
+import com.flexora.backend.model.Event;
+import com.flexora.backend.repository.EventRepository;
 import com.flexora.backend.repository.InvitationRepository;
 import com.flexora.backend.repository.PairingRepository;
 import com.flexora.backend.repository.ParticipantRepository;
@@ -35,34 +37,29 @@ import com.flexora.backend.service.ParticipantService;
 @Transactional
 public class ParticipantServiceImpl implements ParticipantService {
 
-    /**
-     * PAUSED means the person asked to stop being invited and BLOCKED means they
-     * must never be contacted again. Neither is ever a candidate, no matter what
-     * the caller asks for, because getting this wrong is not a display bug — it
-     * is an invitation landing on someone who asked you to stop.
-     */
+
     private static final Set<ParticipantStatus> NEVER_INVITE =
             EnumSet.of(ParticipantStatus.PAUSED, ParticipantStatus.BLOCKED);
 
     private final ParticipantRepository participantRepository;
     private final InvitationRepository invitationRepository;
     private final PairingRepository pairingRepository;
+    private final EventRepository eventRepository;
     private final ParticipantMapper participantMapper;
 
-    /**
-     * Pairing states that mean the two actually met. CLOSED is absent on
-     * purpose: a match can be closed because it never happened.
-     */
+
     private static final List<PairingStatus> MET_BY_PAIRING =
             List.of(PairingStatus.MET, PairingStatus.CONTINUING);
 
     public ParticipantServiceImpl(ParticipantRepository participantRepository,
                                   InvitationRepository invitationRepository,
                                   PairingRepository pairingRepository,
+                                  EventRepository eventRepository,
                                   ParticipantMapper participantMapper) {
         this.participantRepository = participantRepository;
         this.invitationRepository = invitationRepository;
         this.pairingRepository = pairingRepository;
+        this.eventRepository = eventRepository;
         this.participantMapper = participantMapper;
     }
 
@@ -79,8 +76,15 @@ public class ParticipantServiceImpl implements ParticipantService {
                 .distinct()
                 .toList();
 
+
+        Event event = eventRepository.findById(eventId).orElse(null);
+        Integer effectiveAgeMin = ageMin != null ? ageMin
+                : (event == null ? null : event.getTargetAgeMin());
+        Integer effectiveAgeMax = ageMax != null ? ageMax
+                : (event == null ? null : event.getTargetAgeMax());
+
         Specification<Participant> spec =
-                buildSpec(text, ParticipantStatus.ACTIVE, gender, city, ageMin, ageMax)
+                buildSpec(text, ParticipantStatus.ACTIVE, gender, city, effectiveAgeMin, effectiveAgeMax)
                         .and(ParticipantSpecifications.statusNotIn(NEVER_INVITE))
                         .and(ParticipantSpecifications.excludeIds(guestIds));
 
@@ -88,16 +92,13 @@ public class ParticipantServiceImpl implements ParticipantService {
                 .map(participantMapper::toDto)
                 .collect(Collectors.toList());
 
-        // An empty guest list means nobody can have met anybody on it, and an
-        // empty IN (...) is not valid SQL, so the query is skipped entirely.
+
         if (guestIds.isEmpty()) {
             candidates.forEach(candidate -> candidate.setMetGuests(0L));
             return candidates;
         }
 
-        // candidate -> the guests they have already met, from either source.
-        // A set, not a tally: two people who both attended an evening and were
-        // also matched privately have met once, not twice.
+
         Map<Long, Set<Long>> metGuestsByCandidate = new HashMap<>();
 
         for (Object[] row : invitationRepository.findGuestsAlreadyMetPairs(
@@ -146,7 +147,6 @@ public class ParticipantServiceImpl implements ParticipantService {
     public Participant save(Participant participant) {
         applyDefaults(participant);
         requireFields(participant);
-        // Phone is the natural key, so a clash is a real conflict and not a 500.
         if (participantRepository.existsByPhone(participant.getPhone())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A participant with this phone number already exists");
@@ -154,11 +154,7 @@ public class ParticipantServiceImpl implements ParticipantService {
         return participantRepository.save(participant);
     }
 
-    /**
-     * The entity's field initialisers are overwritten by the mapper whenever the
-     * incoming DTO leaves a field out, so the defaults have to be re-applied here
-     * rather than relied on.
-     */
+
     private void applyDefaults(Participant participant) {
         if (participant.getPreferences() == null) {
             participant.setPreferences(new MatchPreferences());
@@ -171,7 +167,6 @@ public class ParticipantServiceImpl implements ParticipantService {
         }
     }
 
-    /** Missing required fields are the caller's mistake, so 400 rather than 500. */
     private void requireFields(Participant participant) {
         if (isBlank(participant.getFirstName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "firstName is required");
@@ -262,7 +257,6 @@ public class ParticipantServiceImpl implements ParticipantService {
         List<Long> exclude = new ArrayList<>(alreadyMetIds(participantId));
         exclude.add(participantId);
 
-        // Unscreened leads are not offered unless they are asked for by name.
         ParticipantStatus effectiveStatus = status != null ? status : ParticipantStatus.ACTIVE;
 
         Specification<Participant> spec = buildSpec(null, effectiveStatus, gender, null, ageMin, ageMax)
@@ -272,10 +266,7 @@ public class ParticipantServiceImpl implements ParticipantService {
         return participantRepository.findAll(spec);
     }
 
-    /**
-     * Everyone this person has already met, from both routes: a group evening
-     * they both attended, and a pairing that reached a meeting.
-     */
+
     private Set<Long> alreadyMetIds(Long participantId) {
         Set<Long> ids = new HashSet<>(
                 invitationRepository.findParticipantIdsAlreadyMet(participantId, InvitationStatus.ATTENDED));

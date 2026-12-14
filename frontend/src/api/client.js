@@ -6,7 +6,13 @@
 // localhost:3000, and localhost / 127.0.0.1 are different sites as far as
 // SameSite cookies are concerned, so mixing them silently drops the session.
 
-const API_BASE = (process.env.REACT_APP_API_BASE || 'http://localhost:8080').replace(/\/+$/, '');
+// Unset means local development, where the API is on another port.
+// Set but empty means the API is served from this same origin, which is how
+// it runs behind one domain in production - and that also makes the session
+// cookie same-site, so none of the cross-origin cookie rules apply.
+const CONFIGURED_BASE = process.env.REACT_APP_API_BASE;
+const API_BASE = (CONFIGURED_BASE === undefined ? 'http://localhost:8080' : CONFIGURED_BASE)
+  .replace(/\/+$/, '');
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 

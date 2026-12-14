@@ -18,5 +18,9 @@ public interface ParticipantRepository
 
     boolean existsByPhone(String phone);
 
+    /** Intake's second-choice anchor. Email is not unique, so this can only
+     *  raise a question, never settle one. */
+    Optional<Participant> findFirstByEmailIgnoreCase(String email);
+
     List<Participant> findByStatus(ParticipantStatus status);
 }

@@ -25,26 +25,12 @@ import com.flexora.backend.integration.google.GoogleScope;
 import com.flexora.backend.model.AppUser;
 import com.flexora.backend.repository.AppUserRepository;
 
-/**
- * Connect, inspect and disconnect the signed-in user's Google account.
- *
- * Everything is JSON except the callback, which has to be a redirect because
- * the browser arrives there from Google rather than from our own code.
- */
+
 @RestController
 @RequestMapping("/api/google")
 public class GoogleConnectionController {
 
-    /**
-     * The scopes every connection asks for, in one consent screen so the user
-     * is not sent back repeatedly.
-     *
-     * These three are deliberately the audit-free set: userinfo.email is
-     * non-sensitive, gmail.send is sensitive but not restricted, and
-     * drive.file is non-sensitive and covers read and write on the files this
-     * application created. The two restricted scopes are added only when
-     * explicitly switched on in configuration - see GoogleOAuthProperties.
-     */
+
     private static final Set<GoogleScope> BASE_SCOPES = EnumSet.of(
             GoogleScope.OPENID,
             GoogleScope.EMAIL,
@@ -63,11 +49,7 @@ public class GoogleConnectionController {
         this.appUserRepository = appUserRepository;
     }
 
-    /**
-     * Built per request rather than held in a constant, so flipping a property
-     * is enough to widen the consent screen - no code change, no redeploy of
-     * anything but configuration.
-     */
+
     private Set<GoogleScope> requestedScopes() {
         Set<GoogleScope> scopes = EnumSet.copyOf(BASE_SCOPES);
         if (properties.isRequestGmailRead()) {
@@ -106,13 +88,7 @@ public class GoogleConnectionController {
                 });
     }
 
-    /**
-     * What the UI may actually offer. Reported from the scopes Google granted,
-     * not from the ones we asked for, so a user who unticked a permission on
-     * the consent screen sees the feature hidden instead of a button that
-     * fails. Adding a capability here is the only change a new adapter needs
-     * on this side.
-     */
+
     private Map<String, Boolean> capabilities(Set<GoogleScope> granted) {
         Map<String, Boolean> map = new LinkedHashMap<>();
         map.put("mailSend", granted.contains(GoogleScope.GMAIL_SEND));
@@ -123,7 +99,6 @@ public class GoogleConnectionController {
         return map;
     }
 
-    /** Returns the URL for the browser to visit; the SPA does the navigating. */
     @PostMapping("/connect")
     public Map<String, String> connect(Authentication authentication) {
         if (!oauthService.configured()) {
@@ -134,10 +109,7 @@ public class GoogleConnectionController {
         return Map.of("url", oauthService.consentUrl(user.getId(), requestedScopes()));
     }
 
-    /**
-     * Google sends the browser here. Not authenticated by our session on purpose:
-     * the user id travels in the state parameter, which Google echoes back.
-     */
+
     @GetMapping("/callback")
     public ResponseEntity<Void> callback(@RequestParam(required = false) String code,
                                          @RequestParam(required = false) String state,

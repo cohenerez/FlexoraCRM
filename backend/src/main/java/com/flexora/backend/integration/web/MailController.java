@@ -20,10 +20,7 @@ import com.flexora.backend.integration.spi.model.MailSummary;
 import com.flexora.backend.integration.spi.model.OutgoingMail;
 import com.flexora.backend.repository.AppUserRepository;
 
-/**
- * Note the dependency: {@link MailGateway}, not Gmail. Changing provider does
- * not touch this file.
- */
+
 @RestController
 @RequestMapping("/api/mail")
 public class MailController {

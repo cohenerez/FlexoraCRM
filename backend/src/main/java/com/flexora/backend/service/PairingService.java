@@ -20,7 +20,6 @@ public interface PairingService {
 
     PairingDTO update(Long id, PairingRequest request);
 
-    /** Records that both sides were given the other's details, and when. */
     PairingDTO shareDetails(Long id);
 
     boolean delete(Long id);

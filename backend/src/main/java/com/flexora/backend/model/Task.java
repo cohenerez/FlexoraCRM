@@ -1,5 +1,6 @@
 package com.flexora.backend.model;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -22,20 +23,26 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * A thing to do, optionally hanging off a participant or an event.
+ * Something to do, usually about someone.
  *
- * This covers all three words the brief uses — a task with a due date is a
- * reminder, and one without is a note — rather than three separate tables that
- * would all look the same.
+ * What keeps this from being a generic to-do list is the three optional links:
+ * a task can hang off a participant, an evening or a match, and then it shows
+ * up on that record as well as on the task list. Calling someone after an
+ * event is not a note filed somewhere else - it belongs to that person.
+ *
+ * All three links are nullable and independent. A plain reminder with no
+ * subject is perfectly valid, and a task about a match is usually also about
+ * the two people in it, so nothing here forces a single owner.
  */
 @Entity
 @Table(
     name = "tasks",
     indexes = {
         @Index(name = "idx_task_status", columnList = "status"),
-        @Index(name = "idx_task_due", columnList = "due_at"),
+        @Index(name = "idx_task_due_on", columnList = "due_on"),
         @Index(name = "idx_task_participant", columnList = "participant_id"),
-        @Index(name = "idx_task_event", columnList = "event_id")
+        @Index(name = "idx_task_event", columnList = "event_id"),
+        @Index(name = "idx_task_pairing", columnList = "pairing_id")
     }
 )
 @Getter
@@ -54,17 +61,17 @@ public class Task {
     @Column(columnDefinition = "text")
     private String notes;
 
-    /** Null means "no deadline": a note rather than a reminder. */
-    @Column(name = "due_at")
-    private LocalDateTime dueAt;
-
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 10)
     private TaskStatus status = TaskStatus.OPEN;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 10)
     private TaskPriority priority = TaskPriority.NORMAL;
+
+    /** A date rather than a timestamp: Efrat works in days, not appointments. */
+    @Column(name = "due_on")
+    private LocalDate dueOn;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "participant_id")
@@ -75,8 +82,11 @@ public class Task {
     private Event event;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "assignee_id")
-    private AppUser assignee;
+    @JoinColumn(name = "pairing_id")
+    private Pairing pairing;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -84,13 +94,20 @@ public class Task {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "completed_at")
-    private LocalDateTime completedAt;
+    /** Past its date and still open. Today is not late. */
+    public boolean isOverdue() {
+        return status == TaskStatus.OPEN
+                && dueOn != null
+                && dueOn.isBefore(LocalDate.now());
+    }
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = createdAt;
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        updatedAt = now;
     }
 
     @PreUpdate

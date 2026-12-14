@@ -67,7 +67,6 @@ public class Pairing {
     @Column(name = "details_shared_at")
     private LocalDateTime detailsSharedAt;
 
-    /** The date they met, when it is known. */
     @Column(name = "met_on")
     private LocalDate metOn;
 
@@ -87,7 +86,6 @@ public class Pairing {
                 || metOn != null;
     }
 
-    /** Anything that is not finished. */
     public boolean isOpen() {
         return status != PairingStatus.CLOSED;
     }

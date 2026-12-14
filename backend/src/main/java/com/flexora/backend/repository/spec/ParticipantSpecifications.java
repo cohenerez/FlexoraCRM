@@ -28,21 +28,18 @@ public final class ParticipantSpecifications {
                 : cb.like(cb.lower(root.get("city")), "%" + city.toLowerCase() + "%");
     }
 
-    /** age >= min, i.e. born on or before today minus min years. */
     public static Specification<Participant> ageAtLeast(Integer min) {
         return (root, query, cb) -> min == null
                 ? null
                 : cb.lessThanOrEqualTo(root.get("birthDate"), LocalDate.now().minusYears(min));
     }
 
-    /** age <= max, i.e. born after today minus (max + 1) years. */
     public static Specification<Participant> ageAtMost(Integer max) {
         return (root, query, cb) -> max == null
                 ? null
                 : cb.greaterThan(root.get("birthDate"), LocalDate.now().minusYears(max + 1L));
     }
 
-    /** Matches first name, last name or phone. */
     public static Specification<Participant> textSearch(String text) {
         return (root, query, cb) -> {
             if (text == null || text.isBlank()) {
@@ -56,7 +53,6 @@ public final class ParticipantSpecifications {
         };
     }
 
-    /** Statuses that must never appear, whatever else was asked for. */
     public static Specification<Participant> statusNotIn(java.util.Collection<ParticipantStatus> statuses) {
         return (root, query, cb) -> (statuses == null || statuses.isEmpty())
                 ? null

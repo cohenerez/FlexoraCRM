@@ -12,10 +12,7 @@ import org.springframework.stereotype.Repository;
 import com.flexora.backend.model.Pairing;
 import com.flexora.backend.model.PairingStatus;
 
-/**
- * Queries assume the normalised order the service enforces on save:
- * participantA.id is always the smaller of the two.
- */
+
 @Repository
 public interface PairingRepository extends JpaRepository<Pairing, Long> {
 
@@ -41,11 +38,7 @@ public interface PairingRepository extends JpaRepository<Pairing, Long> {
                                       @Param("highId") Long highId,
                                       @Param("closed") PairingStatus closed);
 
-    /**
-     * Everyone this participant has met through a pairing. Pairs that never got
-     * as far as a meeting are left out, so this lines up with the event-based
-     * notion of having met rather than widening it.
-     */
+
     @Query("""
             select case when p.participantA.id = :participantId
                         then p.participantB.id else p.participantA.id end
@@ -56,7 +49,6 @@ public interface PairingRepository extends JpaRepository<Pairing, Long> {
     List<Long> findParticipantIdsAlreadyMet(@Param("participantId") Long participantId,
                                             @Param("metStatuses") Collection<PairingStatus> metStatuses);
 
-    /** Met pairs drawn only from the given people, as {lowId, highId} rows. */
     @Query("""
             select p.participantA.id, p.participantB.id
               from Pairing p
@@ -67,10 +59,7 @@ public interface PairingRepository extends JpaRepository<Pairing, Long> {
     List<Object[]> findMetPairsAmong(@Param("participantIds") Collection<Long> participantIds,
                                      @Param("metStatuses") Collection<PairingStatus> metStatuses);
 
-    /**
-     * Met pairings with exactly one foot on the guest list, as {aId, bId} rows.
-     * Which of the two is the guest is sorted out by the caller.
-     */
+
     @Query("""
             select p.participantA.id, p.participantB.id
               from Pairing p

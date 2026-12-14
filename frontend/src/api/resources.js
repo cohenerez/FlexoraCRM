@@ -75,3 +75,37 @@ export const filesApi = {
   download: (fileId) => `/api/files/${fileId}/content`,
   remove: (fileId) => apiFetch(`/api/files/${fileId}`, { method: 'DELETE' }),
 };
+
+export const smsApi = {
+  status: () => apiFetch('/api/sms/status'),
+  sendForEvent: (eventId, template) =>
+    apiFetch(`/api/events/${eventId}/send-sms`, {
+      method: 'POST',
+      body: JSON.stringify({ template }),
+    }),
+};
+
+export const tasksApi = {
+  list: (filters) => apiFetch(`/api/tasks${query(filters)}`),
+  summary: () => apiFetch('/api/tasks/summary'),
+  create: (body) => apiFetch('/api/tasks', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id, body) => apiFetch(`/api/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  toggle: (id) => apiFetch(`/api/tasks/${id}/toggle`, { method: 'POST' }),
+  remove: (id) => apiFetch(`/api/tasks/${id}`, { method: 'DELETE' }),
+  byParticipant: (participantId) => apiFetch(`/api/participants/${participantId}/tasks`),
+  byEvent: (eventId) => apiFetch(`/api/events/${eventId}/tasks`),
+  byPairing: (pairingId) => apiFetch(`/api/pairings/${pairingId}/tasks`),
+};
+
+export const intakeApi = {
+  list: (filters) => apiFetch(`/api/intake${query(filters)}`),
+  pendingCount: () => apiFetch('/api/intake/pending-count'),
+  create: (id, overrides) =>
+    apiFetch(`/api/intake/${id}/create`, {
+      method: 'POST',
+      body: JSON.stringify(overrides || {}),
+    }),
+  applyTo: (id, participantId) =>
+    apiFetch(`/api/intake/${id}/apply/${participantId}`, { method: 'POST' }),
+  dismiss: (id) => apiFetch(`/api/intake/${id}/dismiss`, { method: 'POST' }),
+};

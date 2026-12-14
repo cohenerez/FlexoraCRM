@@ -12,6 +12,7 @@ public interface InvitationMapper {
     @Mapping(target = "participantId", source = "participant.id")
     @Mapping(target = "participantName", source = "participant.fullName")
     @Mapping(target = "participantPhone", source = "participant.phone")
+    @Mapping(target = "participantMarketingConsent", source = "participant.marketingConsent")
     @Mapping(target = "participantAge", source = "participant.age")
     @Mapping(target = "participantGender", source = "participant.gender")
     @Mapping(target = "participantCity", source = "participant.city")

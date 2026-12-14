@@ -12,7 +12,6 @@ import {
   Button,
   Chip,
   Divider,
-  LinearProgress,
   Paper,
   Stack,
   Typography,
@@ -20,6 +19,8 @@ import {
 import { useSearchParams } from 'react-router-dom';
 
 import { googleApi, mailApi } from '../api/resources';
+import PageHeader from '../components/PageHeader';
+import RefreshBar from '../components/RefreshBar';
 import { formatDateTime } from '../labels';
 
 const CAPABILITIES = [
@@ -110,11 +111,9 @@ export default function SettingsPage() {
       .finally(() => setBusy(false));
   };
 
-  if (loading) return <LinearProgress />;
-
   if (error) {
     return (
-      <Box sx={{ p: 3 }}>
+      <Box>
         <Alert severity="error" action={<Button size="small" onClick={load}>נסי שוב</Button>}>
           {error}
         </Alert>
@@ -122,12 +121,16 @@ export default function SettingsPage() {
     );
   }
 
+  // Rendered even before the first answer: the card shows its frame and
+  // fills in, rather than the screen being replaced by a spinner.
   const connected = Boolean(status?.connected);
   const capabilities = status?.capabilities || {};
 
   return (
-    <Box sx={{ p: 3, maxWidth: 820 }}>
-      <Typography variant="h5" sx={{ mb: 2 }}>הגדרות</Typography>
+    <Box sx={{ maxWidth: 760 }}>
+      <PageHeader title="הגדרות" subtitle="חיבורים חיצוניים של המערכת" />
+
+      <RefreshBar active={loading} />
 
       {notice && (
         <Alert severity={notice.severity} sx={{ mb: 2 }} onClose={() => setNotice(null)}>
@@ -135,7 +138,7 @@ export default function SettingsPage() {
         </Alert>
       )}
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
+      <Paper variant="outlined" sx={{ p: 3.5 }}>
         <Typography variant="h6">חשבון גוגל</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           חיבור חשבון גוגל מאפשר למערכת לשלוח מיילים ולשמור קבצים בדרייב.

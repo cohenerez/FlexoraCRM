@@ -19,11 +19,7 @@ import com.flexora.backend.dto.ChangePasswordRequest;
 import com.flexora.backend.model.AppUser;
 import com.flexora.backend.repository.AppUserRepository;
 
-/**
- * Login and logout are handled by Spring Security itself:
- *   POST /api/auth/login   form encoded: username, password  -> 204 or 401
- *   POST /api/auth/logout                                    -> 204
- */
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -38,7 +34,6 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
     }
 
-    /** Primes the XSRF-TOKEN cookie before the login POST. */
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf() {
         return ResponseEntity.noContent().build();
@@ -57,11 +52,7 @@ public class AuthController {
                 "roles", roles));
     }
 
-    /**
-     * Changes the password of the signed in user only, and only after the current
-     * password is proved. There is deliberately no way to set someone else's
-     * password by naming them.
-     */
+
     @PostMapping("/password")
     public ResponseEntity<Void> changePassword(@RequestBody ChangePasswordRequest request,
                                                Authentication authentication) {

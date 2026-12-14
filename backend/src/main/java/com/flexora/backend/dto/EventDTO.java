@@ -28,6 +28,12 @@ public class EventDTO {
     private BigDecimal price;
     private EventStatus status;
     private String notes;
+    /** When invitations should go out by themselves; null means Efrat sends them. */
+    private LocalDateTime invitesSendAt;
+
+    /** Server-owned: when the automatic run actually happened. */
+    private LocalDateTime invitesSentAt;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

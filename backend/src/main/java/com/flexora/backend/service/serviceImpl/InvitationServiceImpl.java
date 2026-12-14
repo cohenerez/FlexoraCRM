@@ -38,7 +38,6 @@ public class InvitationServiceImpl implements InvitationService {
     private final PairingRepository pairingRepository;
     private final InvitationMapper invitationMapper;
 
-    /** Pairing states that mean the two actually met. */
     private static final List<PairingStatus> MET_BY_PAIRING =
             List.of(PairingStatus.MET, PairingStatus.CONTINUING);
 
@@ -83,8 +82,6 @@ public class InvitationServiceImpl implements InvitationService {
         Event event = loadEvent(eventId);
         List<InvitationDTO> created = new ArrayList<>();
         for (Long participantId : Set.copyOf(participantIds)) {
-            // Re-inviting someone already on the list is a no-op, not an error:
-            // the screen sends the whole selection every time.
             if (invitationRepository.existsByParticipantIdAndEventId(participantId, eventId)) {
                 continue;
             }
@@ -158,8 +155,7 @@ public class InvitationServiceImpl implements InvitationService {
             namesById.put(invitation.getParticipant().getId(), invitation.getParticipant().getFullName());
         }
 
-        // Keyed by the ordered pair so a couple who both attended an evening AND
-        // were matched privately appears once, carrying both facts.
+
         Map<List<Long>, MetPairDTO> byPair = new LinkedHashMap<>();
 
         for (Object[] row : invitationRepository.findMetPairsAmong(

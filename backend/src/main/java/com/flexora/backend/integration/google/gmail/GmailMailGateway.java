@@ -27,12 +27,7 @@ import com.flexora.backend.integration.spi.model.MailMessage;
 import com.flexora.backend.integration.spi.model.MailSummary;
 import com.flexora.backend.integration.spi.model.OutgoingMail;
 
-/**
- * Gmail behind {@link MailGateway}.
- *
- * Talks to the REST API over google-http-client rather than the generated
- * client library, which keeps the dependency list to what is already here.
- */
+
 @Component
 public class GmailMailGateway implements MailGateway {
 
@@ -60,8 +55,7 @@ public class GmailMailGateway implements MailGateway {
                 return List.of();
             }
 
-            // The list call returns ids only, so each message is fetched again
-            // in metadata form. Full bodies here would be wasteful.
+
             List<MailSummary> summaries = new ArrayList<>();
             for (JsonElement element : ids) {
                 String id = GoogleJson.string(element.getAsJsonObject(), "id");
@@ -126,11 +120,7 @@ public class GmailMailGateway implements MailGateway {
         }
     }
 
-    /**
-     * Built by hand rather than with jakarta.mail: the subject needs RFC 2047
-     * encoding for Hebrew, and that is three lines, while the mail dependency
-     * pair in this project has mismatched API and implementation versions.
-     */
+
     private String rfc822(OutgoingMail mail) {
         String subject = "=?UTF-8?B?" + Base64.getEncoder()
                 .encodeToString(nullSafe(mail.subject()).getBytes(StandardCharsets.UTF_8)) + "?=";
@@ -161,7 +151,6 @@ public class GmailMailGateway implements MailGateway {
         return null;
     }
 
-    /** Walks the MIME tree for the first text/plain part. */
     private String plainTextBody(JsonObject payload) {
         if (payload == null) {
             return "";

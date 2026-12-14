@@ -17,12 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * One user's Google authorisation.
- *
- * The tokens are stored encrypted: a refresh token is a standing key to that
- * person's mailbox and drive, and a database dump should not hand it over.
- */
+
 @Entity
 @Table(name = "google_connections")
 @Getter
@@ -51,7 +46,6 @@ public class GoogleConnection {
     @Column(name = "access_token_expires_at")
     private Instant accessTokenExpiresAt;
 
-    /** Space separated scope URIs actually granted, which may be fewer than asked. */
     @Column(name = "granted_scopes", columnDefinition = "text")
     private String grantedScopes;
 
@@ -63,7 +57,6 @@ public class GoogleConnection {
     }
 
     public boolean accessTokenExpired() {
-        // A minute of slack so a token does not die mid-request.
         return accessTokenExpiresAt == null
                 || accessTokenExpiresAt.isBefore(Instant.now().plusSeconds(60));
     }

@@ -27,7 +27,6 @@ public class MatchPreferences {
     @Column(name = "pref_age_max")
     private Integer ageMax;
 
-    /** Free text for now: "מרכז, שפלה". Becomes a real list if filtering needs it. */
     @Column(name = "pref_areas", length = 255)
     private String areas;
 }

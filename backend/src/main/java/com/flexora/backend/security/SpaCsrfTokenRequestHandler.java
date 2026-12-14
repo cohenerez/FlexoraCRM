@@ -23,11 +23,9 @@ public final class SpaCsrfTokenRequestHandler extends CsrfTokenRequestAttributeH
 
     @Override
     public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken csrfToken) {
-        // Header means the SPA read it from the cookie: it is the raw token.
         if (StringUtils.hasText(request.getHeader(csrfToken.getHeaderName()))) {
             return super.resolveCsrfTokenValue(request, csrfToken);
         }
-        // Otherwise it came from a form parameter and is XOR-encoded.
         return this.delegate.resolveCsrfTokenValue(request, csrfToken);
     }
 }
