@@ -5,10 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/**
- * What the Meta adapter needs. Nothing here has a usable default on purpose:
- * an unconfigured adapter must refuse, not half-work.
- */
+
 @ConfigurationProperties("meta")
 public record MetaProperties(
         @DefaultValue("https://graph.facebook.com") String graphUrl,

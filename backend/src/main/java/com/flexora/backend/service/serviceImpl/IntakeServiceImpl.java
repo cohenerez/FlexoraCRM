@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,58 +17,84 @@ import org.springframework.web.server.ResponseStatusException;
 import com.flexora.backend.dto.IntakeLead;
 import com.flexora.backend.dto.IntakeSubmissionDTO;
 import com.flexora.backend.dto.ParticipantDTO;
+import com.flexora.backend.integration.meta.IntakeRecordedEvent;
 import com.flexora.backend.integration.sms.IsraeliPhone;
 import com.flexora.backend.mapper.IntakeSubmissionMapper;
 import com.flexora.backend.model.IntakeStatus;
 import com.flexora.backend.model.IntakeSubmission;
 import com.flexora.backend.model.Participant;
+import com.flexora.backend.model.ParticipantSource;
 import com.flexora.backend.model.ParticipantStatus;
 import com.flexora.backend.repository.IntakeSubmissionRepository;
 import com.flexora.backend.repository.ParticipantRepository;
 import com.flexora.backend.service.IntakeService;
 
-/**
- * What happens to a lead between arriving and becoming a person.
- *
- * The rule throughout: a lead may fill a gap, but it may never overwrite
- * something Efrat already knows. Two sources disagreeing about a surname is a
- * question for her, not a race between writes - and a wrong merge of two
- * people cannot be undone once their histories are joined.
- */
+
 @Service
 public class IntakeServiceImpl implements IntakeService {
 
     private static final Logger log = LoggerFactory.getLogger(IntakeServiceImpl.class);
 
+
+    private static final int MAX_PAYLOAD = 8_000;
+
     private final IntakeSubmissionRepository submissions;
     private final ParticipantRepository participants;
     private final IntakeSubmissionMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public IntakeServiceImpl(IntakeSubmissionRepository submissions,
                              ParticipantRepository participants,
-                             IntakeSubmissionMapper mapper) {
+                             IntakeSubmissionMapper mapper,
+                             ApplicationEventPublisher events) {
         this.submissions = submissions;
         this.participants = participants;
         this.mapper = mapper;
+        this.events = events;
+    }
+
+    @Override
+    @Transactional
+    public boolean record(ParticipantSource source, String externalId, String rawPayload) {
+        if (externalId == null || externalId.isBlank()) {
+            return false;
+        }
+        if (submissions.findBySourceAndExternalId(source, externalId).isPresent()) {
+            return false;
+        }
+        IntakeSubmission row = new IntakeSubmission();
+        row.setSource(source);
+        row.setExternalId(externalId);
+        row.setRawPayload(cap(rawPayload));
+        row.setStatus(IntakeStatus.PENDING_FETCH);
+        IntakeSubmission saved = submissions.save(row);
+        events.publishEvent(new IntakeRecordedEvent(saved.getId()));
+        return true;
     }
 
     @Override
     @Transactional
     public IntakeSubmissionDTO submit(IntakeLead lead) {
-        // Meta redelivers a webhook it thinks was not acknowledged, and a form
-        // can fire twice on a flaky connection. The same id is the same lead.
+        IntakeSubmission row = null;
         if (lead.externalId() != null && !lead.externalId().isBlank()) {
             Optional<IntakeSubmission> seen =
                     submissions.findBySourceAndExternalId(lead.source(), lead.externalId());
             if (seen.isPresent()) {
-                log.debug("Intake {} from {} already seen", lead.externalId(), lead.source());
-                return enrich(seen.get());
+                row = seen.get();
+                if (row.getStatus() != IntakeStatus.PENDING_FETCH
+                        && row.getStatus() != IntakeStatus.IN_FLIGHT) {
+                    log.debug("Intake {} from {} already handled", lead.externalId(), lead.source());
+                    return enrich(row);
+                }
             }
         }
-
-        IntakeSubmission row = new IntakeSubmission();
+        if (row == null) {
+            row = new IntakeSubmission();
+        }
         row.setSource(lead.source());
         row.setExternalId(blankToNull(lead.externalId()));
+        row.setLastError(null);
+        row.setClaimedAt(null);
         row.setFirstName(trim(lead.firstName()));
         row.setLastName(trim(lead.lastName()));
         row.setPhoneRaw(trim(lead.phone()));
@@ -77,13 +104,14 @@ public class IntakeServiceImpl implements IntakeService {
         row.setBirthDate(lead.birthDate());
         row.setCity(trim(lead.city()));
         row.setMarketingConsent(Boolean.TRUE.equals(lead.marketingConsent()));
-        row.setRawPayload(lead.rawPayload());
+        if (lead.rawPayload() != null) {
+            row.setRawPayload(cap(lead.rawPayload()));
+        }
 
         decide(row);
         return enrich(submissions.save(row));
     }
 
-    /** Everything that can be settled without asking Efrat. */
     private void decide(IntakeSubmission row) {
         if (row.getPhone() == null) {
             review(row, "מספר הטלפון אינו תקין ולא ניתן לזהות לפיו");
@@ -96,9 +124,7 @@ public class IntakeServiceImpl implements IntakeService {
             return;
         }
 
-        // No phone match. An email that belongs to someone else is the
-        // dangerous case: a new number for a known person, or a shared family
-        // address. Guessing either way joins or splits two people wrongly.
+
         if (row.getEmail() != null) {
             Optional<Participant> byEmail = participants.findFirstByEmailIgnoreCase(row.getEmail());
             if (byEmail.isPresent()) {
@@ -136,12 +162,10 @@ public class IntakeServiceImpl implements IntakeService {
         row.setStatus(IntakeStatus.CREATED);
         row.setParticipantId(saved.getId());
         row.setResolvedAt(LocalDateTime.now());
+        forgetPayload(row);
     }
 
-    /**
-     * A known phone. Empty fields are filled in; fields that disagree are not
-     * touched and become a question.
-     */
+
     private void applyToExisting(IntakeSubmission row, Participant person) {
         List<String> clashes = new ArrayList<>();
         clash(clashes, "שם פרטי", person.getFirstName(), row.getFirstName());
@@ -169,6 +193,7 @@ public class IntakeServiceImpl implements IntakeService {
         row.setStatus(IntakeStatus.MATCHED);
         row.setParticipantId(person.getId());
         row.setResolvedAt(LocalDateTime.now());
+        forgetPayload(row);
     }
 
     private void fillGaps(Participant person, IntakeSubmission row) {
@@ -257,6 +282,7 @@ public class IntakeServiceImpl implements IntakeService {
         row.setStatus(IntakeStatus.CREATED);
         row.setParticipantId(saved.getId());
         row.setResolvedAt(LocalDateTime.now());
+        forgetPayload(row);
         return enrich(submissions.save(row));
     }
 
@@ -268,14 +294,14 @@ public class IntakeServiceImpl implements IntakeService {
         Participant person = participants.findById(participantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "משתתף לא נמצא"));
 
-        // Efrat decided this is the same person, so the lead's values win where
-        // she has none. Where she has a value, hers stands - she saw both.
+
         fillGaps(person, row);
         participants.save(person);
 
         row.setStatus(IntakeStatus.MATCHED);
         row.setParticipantId(person.getId());
         row.setResolvedAt(LocalDateTime.now());
+        forgetPayload(row);
         return enrich(submissions.save(row));
     }
 
@@ -286,6 +312,7 @@ public class IntakeServiceImpl implements IntakeService {
         requirePending(row);
         row.setStatus(IntakeStatus.DISMISSED);
         row.setResolvedAt(LocalDateTime.now());
+        forgetPayload(row);
         return enrich(submissions.save(row));
     }
 
@@ -300,7 +327,6 @@ public class IntakeServiceImpl implements IntakeService {
         }
     }
 
-    /** Adds the person the row points at, so the screen can show both sides. */
     private IntakeSubmissionDTO enrich(IntakeSubmission row) {
         IntakeSubmissionDTO dto = mapper.toDto(row);
         Long id = row.getParticipantId();
@@ -344,5 +370,17 @@ public class IntakeServiceImpl implements IntakeService {
 
     private static boolean isBlank(String s) {
         return s == null || s.isBlank();
+    }
+
+    private static String cap(String payload) {
+        if (payload == null || payload.length() <= MAX_PAYLOAD) {
+            return payload;
+        }
+        return payload.substring(0, MAX_PAYLOAD) + "… [נקטע]";
+    }
+
+
+    private static void forgetPayload(IntakeSubmission row) {
+        row.setRawPayload(null);
     }
 }

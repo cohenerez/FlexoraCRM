@@ -18,15 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * One lead, exactly as it arrived.
- *
- * Every submission is kept, not only the ones that need a decision. Three
- * reasons: it answers "did the form reach us at all", it records where each
- * participant came from, and the raw payload is the evidence that someone
- * ticked the marketing box - which is what makes the SMS we send them later
- * lawful rather than merely intended.
- */
+
 @Entity
 @Table(
     name = "intake_submissions",
@@ -47,11 +39,7 @@ public class IntakeSubmission {
     @Column(nullable = false, length = 20)
     private ParticipantSource source;
 
-    /**
-     * The sender's own id for this submission - Meta's leadgen_id, a form
-     * response id. Unique per source, which is what makes a redelivered
-     * webhook a no-op instead of a duplicate person.
-     */
+
     @Column(name = "external_id", length = 100)
     private String externalId;
 
@@ -64,11 +52,9 @@ public class IntakeSubmission {
     @Column(name = "last_name", length = 100)
     private String lastName;
 
-    /** As typed, for when the normalised form turns out to be wrong. */
     @Column(name = "phone_raw", length = 50)
     private String phoneRaw;
 
-    /** National form, or null when it could not be read as an Israeli number. */
     @Column(length = 30)
     private String phone;
 
@@ -88,7 +74,6 @@ public class IntakeSubmission {
     @Column(name = "marketing_consent", nullable = false)
     private boolean marketingConsent = false;
 
-    /** What the source actually sent, kept verbatim. */
     @Column(name = "raw_payload", columnDefinition = "text")
     private String rawPayload;
 
@@ -96,16 +81,26 @@ public class IntakeSubmission {
     @Column(nullable = false, length = 20)
     private IntakeStatus status = IntakeStatus.NEEDS_REVIEW;
 
-    /** Why it needs a decision, in Hebrew, for the review screen. */
     @Column(length = 300)
     private String reason;
 
-    /** Set once it has become, or been applied to, a participant. */
     @Column(name = "participant_id")
     private Long participantId;
 
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
+
+    @Column(nullable = false)
+    private int attempts = 0;
+
+    @Column(name = "last_attempt_at")
+    private LocalDateTime lastAttemptAt;
+
+    @Column(name = "claimed_at")
+    private LocalDateTime claimedAt;
+
+    @Column(name = "last_error", length = 500)
+    private String lastError;
 
     @PrePersist
     void onCreate() {

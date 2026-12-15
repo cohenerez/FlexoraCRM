@@ -9,7 +9,6 @@ import com.flexora.backend.model.IntakeSubmission;
 @Mapper(componentModel = "spring")
 public interface IntakeSubmissionMapper {
 
-    // The matched participant is looked up by the service, not carried on the row.
     @Mapping(target = "matchedParticipantId", ignore = true)
     @Mapping(target = "matchedParticipantName", ignore = true)
     @Mapping(target = "matchedParticipantPhone", ignore = true)

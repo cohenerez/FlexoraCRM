@@ -26,7 +26,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /** Comma separated in config, e.g. app.cors.allowed-origins=http://localhost:3000 */
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
@@ -37,9 +36,6 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
-                // Meta's servers have no cookie to carry a CSRF token. The
-                // webhook is authenticated by its HMAC signature instead,
-                // which is the stronger check for a server-to-server call.
                 .ignoringRequestMatchers("/api/webhooks/**"))
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
             .sessionManagement(session -> session
@@ -48,11 +44,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/login", "/api/auth/csrf").permitAll()
-                // Google sends the browser here; the user id travels in the
-                // state parameter, so there is no session to authenticate yet.
+
                 .requestMatchers("/api/google/callback").permitAll()
-                // Inbound leads. Open by necessity, guarded by a signature:
-                // see MetaWebhookController.
                 .requestMatchers("/api/webhooks/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
@@ -66,7 +59,6 @@ public class SecurityConfig {
                 .logoutSuccessHandler((request, response, authentication) ->
                         response.setStatus(HttpStatus.NO_CONTENT.value()))
                 .deleteCookies("JSESSIONID"))
-            // No redirect to a login page: a SPA wants a clean 401.
             .exceptionHandling(handling -> handling
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
 

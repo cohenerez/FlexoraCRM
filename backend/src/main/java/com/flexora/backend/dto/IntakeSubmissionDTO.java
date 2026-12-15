@@ -32,6 +32,9 @@ public class IntakeSubmissionDTO {
     private String reason;
     private Long participantId;
     private LocalDateTime resolvedAt;
+    private int attempts;
+    private LocalDateTime lastAttemptAt;
+    private String lastError;
 
     /** Filled in for the review screen when the lead looks like someone we have. */
     private Long matchedParticipantId;

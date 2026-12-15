@@ -14,19 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.flexora.backend.dto.IntakeLead;
+import com.flexora.backend.model.ParticipantSource;
 import com.flexora.backend.service.IntakeService;
 
-/**
- * Where Meta delivers new leads.
- *
- * Two things about this endpoint are unlike every other one in the app. It
- * cannot require a login, because the caller is Meta's server and has no
- * session; its signature is what authenticates it instead. And it answers 200
- * to almost everything, because Meta retries what it believes failed and will
- * eventually stop delivering to an endpoint that keeps erroring - so a lead we
- * cannot process is recorded and acknowledged rather than rejected.
- */
+
 @RestController
 @RequestMapping("/api/webhooks/meta")
 public class MetaWebhookController {
@@ -34,20 +25,15 @@ public class MetaWebhookController {
     private static final Logger log = LoggerFactory.getLogger(MetaWebhookController.class);
 
     private final MetaProperties properties;
-    private final MetaLeadClient leads;
     private final IntakeService intake;
     private final ObjectMapper json = new ObjectMapper();
 
-    public MetaWebhookController(MetaProperties properties, MetaLeadClient leads, IntakeService intake) {
+    public MetaWebhookController(MetaProperties properties, IntakeService intake) {
         this.properties = properties;
-        this.leads = leads;
         this.intake = intake;
     }
 
-    /**
-     * The handshake. Meta calls this once when the webhook is registered and
-     * expects hub.challenge echoed back as plain text, nothing around it.
-     */
+
     @GetMapping
     public ResponseEntity<String> verify(@RequestParam("hub.mode") String mode,
                                          @RequestParam("hub.verify_token") String token,
@@ -60,11 +46,7 @@ public class MetaWebhookController {
         return ResponseEntity.ok(challenge);
     }
 
-    /**
-     * The raw body is taken as a String rather than a parsed object because the
-     * signature covers the exact bytes Meta sent. Re-serialising a parsed tree
-     * changes whitespace and key order, and the signature stops matching.
-     */
+
     @PostMapping
     public ResponseEntity<Void> receive(
             @RequestHeader(value = "X-Hub-Signature-256", required = false) String signature,
@@ -100,28 +82,24 @@ public class MetaWebhookController {
                 if (leadgenId == null || leadgenId.isBlank()) {
                     continue;
                 }
-                handle(leadgenId);
+                handle(leadgenId, rawBody);
             }
         }
         return ResponseEntity.ok().build();
     }
 
-    private void handle(String leadgenId) {
-        if (!properties.canRetrieve()) {
-            log.error("Lead {} arrived but no Page token is configured, so its "
-                    + "answers cannot be fetched", leadgenId);
-            return;
-        }
+
+    private void handle(String leadgenId, String rawBody) {
         try {
-            IntakeLead lead = leads.fetch(leadgenId);
-            intake.submit(lead);
-            log.info("Took in Meta lead {}", leadgenId);
-        } catch (MetaLeadException e) {
-            // Acknowledged on purpose. Meta would retry, and a retry fails the
-            // same way; the loss is visible in the log rather than silent.
-            log.error("Could not read Meta lead {}: {}", leadgenId, e.getMessage());
+            if (intake.record(ParticipantSource.META_LEAD_ADS, leadgenId, rawBody)) {
+                log.info("Recorded Meta lead {}", leadgenId);
+            } else {
+                log.debug("Meta lead {} was already recorded", leadgenId);
+            }
         } catch (RuntimeException e) {
-            log.error("Could not take in Meta lead {}", leadgenId, e);
+
+            log.error("Could not record Meta lead {}", leadgenId, e);
+            throw e;
         }
     }
 }

@@ -7,14 +7,7 @@ import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/**
- * The X-Hub-Signature-256 header on every Meta webhook.
- *
- * This is the only thing standing between the endpoint and anyone on the
- * internet who knows the URL, because the endpoint cannot require a login -
- * Meta's servers have no session. The comparison is constant time: a plain
- * equals leaks, one byte at a time, how much of a guess was right.
- */
+
 public final class MetaSignature {
 
     private static final String ALGORITHM = "HmacSHA256";
