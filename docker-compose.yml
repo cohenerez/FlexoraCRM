@@ -35,6 +35,13 @@ services:
       FLYWAY_ENABLED: ${FLYWAY_ENABLED:-true}
       DEMO_DATA: ${DEMO_DATA:-false}
       SMS_PROVIDER: ${SMS_PROVIDER:-none}
+      PULSEEM_API_KEY: ${PULSEEM_API_KEY:-}
+      PULSEEM_FROM: ${PULSEEM_FROM:-}
+      # Inbound leads. Without these the webhooks answer 503 and say so.
+      INTAKE_FORM_SECRET: ${INTAKE_FORM_SECRET:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-}
+      META_PAGE_TOKEN: ${META_PAGE_TOKEN:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       APP_ADMIN_USERNAME: ${APP_ADMIN_USERNAME:-admin}
       APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}

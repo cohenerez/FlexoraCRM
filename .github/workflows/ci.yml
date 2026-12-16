@@ -1,0 +1,89 @@
+name: CI
+
+
+on:
+  push:
+  pull_request:
+
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run the unit tests
+        run: ./mvnw -B -ntp -pl backend -am test
+      - name: Summarise the results
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+
+          rows, totals = [], [0, 0, 0, 0]
+          for path in sorted(glob.glob("backend/target/surefire-reports/*.xml")):
+              suite = ET.parse(path).getroot()
+              counts = [int(suite.get(key, 0))
+                        for key in ("tests", "failures", "errors", "skipped")]
+              totals = [a + b for a, b in zip(totals, counts)]
+              rows.append((suite.get("name", "").split(".")[-1], counts))
+
+          if not rows:
+              print("No test reports were produced.")
+          else:
+              print("| Test class | Tests | Failures | Errors | Skipped |")
+              print("|---|--:|--:|--:|--:|")
+              for name, counts in rows:
+                  print(f"| {name} | " + " | ".join(str(c) for c in counts) + " |")
+              print("| **Total** | " + " | ".join(f"**{t}**" for t in totals) + " |")
+          PY
+
+      - name: Keep the reports for a failed run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+        env:
+
+          CI: false
