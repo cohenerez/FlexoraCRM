@@ -9,14 +9,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * What counts as a number we can text.
- *
- * Everything the matchmaker types by hand goes through here, so the shapes
- * below are the ones that actually turn up in her lists: a local 05x number,
- * the same number pasted from WhatsApp with a +972, and the occasional
- * landline or half-typed number that has to be refused rather than guessed at.
- */
 class IsraeliPhoneTest {
 
     @Nested
@@ -90,11 +82,6 @@ class IsraeliPhoneTest {
     @Test
     @DisplayName("a country code in front of a leading zero is not caught")
     void countryCodeAndLeadingZeroTogether() {
-        // "+972" followed by a national number that still has its 0 leaves nine
-        // digits, which is the length a real national number has, so it is
-        // accepted and a second zero is prepended. The result is not a number
-        // anyone can be reached on. Worth tightening if these start appearing
-        // in the lists; pinned here so the change is a deliberate one.
         assertThat(IsraeliPhone.normalize("+972050123456")).isEqualTo("0050123456");
     }
 

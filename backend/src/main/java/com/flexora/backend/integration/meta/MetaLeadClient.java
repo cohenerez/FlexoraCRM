@@ -18,15 +18,7 @@ import com.flexora.backend.dto.IntakeLead;
 import com.flexora.backend.model.Gender;
 import com.flexora.backend.model.ParticipantSource;
 
-/**
- * Fetches the answers behind a leadgen_id.
- *
- * The webhook carries identifiers only - no name, no phone - so the lead is
- * read back from the Graph API in a second call. That call must use a Page
- * token; a user token with the same permission is refused with "(#190) This
- * method must be called with a Page Access Token", which is a confusing way
- * to say the token is the wrong kind rather than the wrong scope.
- */
+
 @Component
 public class MetaLeadClient {
 
@@ -101,8 +93,6 @@ public class MetaLeadClient {
                 gender(answers.get("gender")),
                 birthDate(answers.get("date_of_birth")),
                 answers.getOrDefault("city", answers.get("city_name")),
-                // A lead form does not carry a marketing opt-in unless Efrat
-                // adds the question herself, so consent is never assumed here.
                 consent(answers),
                 body.toString());
     }

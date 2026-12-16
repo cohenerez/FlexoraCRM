@@ -42,13 +42,6 @@ import com.flexora.backend.model.ParticipantStatus;
 import com.flexora.backend.repository.IntakeSubmissionRepository;
 import com.flexora.backend.repository.ParticipantRepository;
 
-/**
- * Where a lead from a form becomes a person in the book.
- *
- * This is the only part of the system that writes participants without anyone
- * looking, so the rule it has to keep is: when the match is certain, act; when
- * anything disagrees, put it in front of the matchmaker rather than guess.
- */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class IntakeServiceImplTest {

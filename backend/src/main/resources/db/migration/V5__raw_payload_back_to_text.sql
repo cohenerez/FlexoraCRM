@@ -1,18 +1,4 @@
--- raw_payload holds whatever a source sent, including when that is cut short.
---
--- jsonb refuses anything that is not valid JSON, and the service caps the
--- payload at 8,000 characters - which leaves a truncated document that jsonb
--- would reject. The rows most likely to be cut are the large ones, so the
--- failure would land exactly where the cap was meant to help.
---
--- text keeps the cap honest. Querying into the document is no great loss
--- either: a payload is cleared the moment its lead is decided, so the only
--- ones left are those still waiting.
 
--- Any index on the column has to go first. A GIN index is valid over jsonb
--- and has no operator class for text, so Postgres cannot rebuild it after
--- the change and refuses the change instead. The name is not assumed here:
--- whatever indexes exist on this column are found and dropped.
 DO $$
 DECLARE
     idx text;

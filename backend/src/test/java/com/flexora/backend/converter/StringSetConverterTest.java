@@ -71,9 +71,6 @@ class StringSetConverterTest {
     @Test
     @DisplayName("surrounding spaces are kept as typed")
     void keepsSpacesAsTyped() {
-        // The converter splits on the comma and nothing else, so "a, b" comes
-        // back with the space attached. Trimming belongs upstream, where the
-        // value is typed; pinned here so a change to either side is noticed.
         assertThat(converter.convertToEntityAttribute("מרכז, שרון"))
                 .containsExactlyInAnyOrder("מרכז", " שרון");
     }

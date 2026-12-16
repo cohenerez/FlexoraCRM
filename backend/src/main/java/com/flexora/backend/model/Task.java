@@ -69,7 +69,6 @@ public class Task {
     @Column(nullable = false, length = 10)
     private TaskPriority priority = TaskPriority.NORMAL;
 
-    /** A date rather than a timestamp: Efrat works in days, not appointments. */
     @Column(name = "due_on")
     private LocalDate dueOn;
 
@@ -94,7 +93,6 @@ public class Task {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    /** Past its date and still open. Today is not late. */
     public boolean isOverdue() {
         return status == TaskStatus.OPEN
                 && dueOn != null

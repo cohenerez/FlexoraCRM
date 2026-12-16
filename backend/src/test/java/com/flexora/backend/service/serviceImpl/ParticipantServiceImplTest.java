@@ -361,9 +361,6 @@ class ParticipantServiceImplTest {
             when(participantRepository.findAll(anySpec()))
                     .thenReturn(List.of(person(1L, "נועה"), person(2L, "דנה"), person(3L, "רות")));
 
-            // נועה attended an evening with both guests; דנה met one of them on a
-            // private pairing, and that same guest also turns up in the evening
-            // rows, so she must still be counted once.
             when(invitationRepository.findGuestsAlreadyMetPairs(eq(10L), any(), eq(InvitationStatus.ATTENDED)))
                     .thenReturn(List.of(
                             new Object[]{1L, 100L},

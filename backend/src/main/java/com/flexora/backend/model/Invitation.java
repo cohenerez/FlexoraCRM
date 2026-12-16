@@ -60,14 +60,9 @@ public class Invitation {
     @Column(length = 20)
     private InvitationChannel channel;
 
-    /** When the carrier accepted this guest's message. Null means it never went. */
     @Column(name = "sms_sent_at")
     private LocalDateTime smsSentAt;
 
-    /**
-     * Why it did not go, in the carrier's words. A kosher handset lands here,
-     * and that is worth seeing rather than silently counting as delivered.
-     */
     @Column(name = "sms_error", length = 300)
     private String smsError;
 

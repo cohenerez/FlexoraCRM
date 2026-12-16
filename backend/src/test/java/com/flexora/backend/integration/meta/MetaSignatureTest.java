@@ -12,13 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * The gate on the Meta webhook.
- *
- * Anyone can post to that endpoint, so this check is the only thing standing
- * between a stranger and the intake queue. The tests below say what a valid
- * header looks like and, more importantly, that everything else is refused.
- */
+
 class MetaSignatureTest {
 
     private static final String SECRET = "a-very-secret-app-secret";

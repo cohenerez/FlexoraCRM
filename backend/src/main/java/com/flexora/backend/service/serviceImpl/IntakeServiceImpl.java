@@ -215,8 +215,7 @@ public class IntakeServiceImpl implements IntakeService {
         if (person.getBirthDate() == null) {
             person.setBirthDate(row.getBirthDate());
         }
-        // Consent is only ever granted here, never taken away: a form is how
-        // someone agrees, and it is not how they withdraw.
+
         if (row.isMarketingConsent()) {
             person.setMarketingConsent(true);
         }

@@ -8,14 +8,7 @@ import java.util.Base64;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Google refresh tokens at rest.
- *
- * A refresh token is a standing key to the matchmaker's mailbox and Drive, so
- * what matters here is that it comes back exactly as it went in, that the
- * stored form reveals nothing, and that a changed key fails loudly instead of
- * returning something plausible.
- */
+
 class TokenCipherTest {
 
     private static final String KEY = Base64.getEncoder().encodeToString(new byte[32]);
@@ -117,9 +110,6 @@ class TokenCipherTest {
     void generatesEphemeralKey() {
         TokenCipher first = new TokenCipher("");
         assertThat(first.decrypt(first.encrypt("a-refresh-token"))).isEqualTo("a-refresh-token");
-
-        // Each instance invents its own key, which is exactly why a token
-        // stored without APP_TOKEN_KEY set does not survive a restart.
         String stored = first.encrypt("a-refresh-token");
         assertThatThrownBy(() -> new TokenCipher(null).decrypt(stored))
                 .isInstanceOf(IllegalStateException.class);

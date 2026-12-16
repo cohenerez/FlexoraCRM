@@ -445,9 +445,6 @@ class PairingServiceImplTest {
         when(pairingRepository.findById(5L)).thenReturn(Optional.of(pairing));
         when(pairingRepository.save(any(Pairing.class))).thenAnswer(c -> c.getArgument(0));
 
-        // A null sourceEventId is "no change", not "clear it" — the same rule as
-        // every other field on this request. Detaching a match from its evening
-        // is therefore not something the update endpoint can do.
         PairingDTO dto = service.update(5L, new PairingRequest());
 
         assertThat(dto.getSourceEventId()).isEqualTo(77L);

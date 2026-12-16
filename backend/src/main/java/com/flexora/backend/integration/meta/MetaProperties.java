@@ -10,11 +10,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record MetaProperties(
         @DefaultValue("https://graph.facebook.com") String graphUrl,
         @DefaultValue("v21.0") String apiVersion,
-        /** App secret, used to verify the signature on every webhook. */
         @DefaultValue("") String appSecret,
-        /** The string Meta echoes back during webhook setup. */
         @DefaultValue("") String verifyToken,
-        /** Long-lived Page token. A user token is rejected by the leads endpoint. */
         @DefaultValue("") String pageToken,
         @DefaultValue("10s") Duration timeout) {
 

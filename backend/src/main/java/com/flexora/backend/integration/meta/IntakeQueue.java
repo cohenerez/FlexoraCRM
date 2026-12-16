@@ -24,7 +24,6 @@ public class IntakeQueue {
 
     private static final Logger log = LoggerFactory.getLogger(IntakeQueue.class);
 
-    /** After this many failures it has stopped being a transient problem. */
     private static final int GIVE_UP_AFTER = 8;
 
     private final IntakeSubmissionRepository submissions;

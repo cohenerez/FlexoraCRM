@@ -20,7 +20,6 @@ public interface ParticipantMapper {
     @Mapping(target = "updatedAt", ignore = true)
     Participant toEntity(ParticipantDTO dto);
 
-    /** Partial update: null fields in the DTO leave the entity untouched. */
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

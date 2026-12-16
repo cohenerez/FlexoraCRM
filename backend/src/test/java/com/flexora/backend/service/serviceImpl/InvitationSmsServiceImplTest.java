@@ -38,13 +38,7 @@ import com.flexora.backend.model.Participant;
 import com.flexora.backend.repository.EventRepository;
 import com.flexora.backend.repository.InvitationRepository;
 
-/**
- * The invitation run.
- *
- * Every number on a guest list costs money and some of them must never be
- * texted at all, so the accounting here matters as much as the sending: who
- * was skipped, why, and whether a failure will be tried again.
- */
+
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class InvitationSmsServiceImplTest {

@@ -58,11 +58,6 @@ public class Event {
     @Column(columnDefinition = "text")
     private String notes;
 
-    /**
-     * When the invitations should go out by themselves. Null means Efrat sends
-     * them herself; a time in the past on a new event is sent at the next
-     * sweep rather than skipped, so a time typed a minute ago still works.
-     */
     @Column(name = "invites_send_at")
     private LocalDateTime invitesSendAt;
 

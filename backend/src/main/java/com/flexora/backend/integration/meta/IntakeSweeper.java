@@ -7,13 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * The clock. The one that cannot fail.
- *
- * Everything the message-driven worker does, this would have done a minute
- * later - which is what lets the broker be optional, non-durable, and
- * switched off with a property without a lead ever going missing.
- */
+
 @Component
 public class IntakeSweeper {
 
